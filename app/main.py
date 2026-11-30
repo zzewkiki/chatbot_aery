@@ -182,7 +182,7 @@ def responder_especial(s: dict, id_: str, texto: str, traza: list[str]) -> bool:
     """Contesta una pregunta especial (no sí/no). Devuelve True si el texto la respondió."""
     especial = preguntas_especiales()[id_]
     if especial["tipo"] == "grupo":
-        gid, motivo = edad.reconocer(texto)
+        gid, motivo = edad.reconocer_en_pregunta(texto) if id_ == "grupo_edad" else edad.reconocer(texto)
         if gid is None:
             return False
         if s["grupo"] is None:

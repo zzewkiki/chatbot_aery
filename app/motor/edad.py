@@ -57,6 +57,37 @@ def reconocer(texto: str) -> tuple[str | None, str]:
     return None, ""
 
 
+def reconocer_en_pregunta(texto: str) -> tuple[str | None, str]:
+    """Reconoce el grupo de edad cuando la pregunta pendiente es grupo_edad.
+    Acepta lo mismo que reconocer() y además números sin unidad (interpretados como años)
+    o con diminutivos ('añitos'). Rechaza 0, negativos, >120, múltiples números distintos,
+    y frases con 'hace', 'de embarazo', 'de gestacion', 'dias', 'semanas'."""
+    gid, motivo = reconocer(texto)
+    if gid is not None:
+        return gid, motivo
+
+    normal = normalizar(texto).strip()
+    # Rechazar negativos o frases con indicadores de tiempo o estado no compatibles
+    if "-" in texto or any(p in normal for p in ("hace", "embarazo", "gestacion", "dia", "dias", "semana", "semanas")):
+        return None, ""
+
+    # Buscar todos los números
+    nums = re.findall(r"\b\d+\b", normal)
+    if not nums:
+        return None, ""
+    # Si hay números distintos, rechazar
+    nums_set = set(nums)
+    if len(nums_set) > 1:
+        return None, ""
+
+    val = int(nums[0])
+    if val <= 0 or val > MAXIMO_ANOS:
+        return None, ""
+
+    meses = val * 12
+    return grupo_de_meses(meses), f"edad detectada en el texto: {val} años"
+
+
 def literales(gid: str) -> set[str]:
     return set(grupos_edad()[gid]["literales"])
 
