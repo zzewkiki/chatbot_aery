@@ -144,7 +144,8 @@ def _lista(ids) -> str:
     return ", ".join(sorted({nombre(i) for i in ids}))
 
 
-def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None, sin_confirmar: set[str] | None = None) -> str:
+def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None,
+                  sin_confirmar: set[str] | None = None, menciones: set[str] | None = None) -> str:
     """«Entendí que tienes: … y que NO tienes: … ¿Es correcto?» con nombres legibles, nunca ids."""
     tiene = presentes - literales_edad()
     dudosos = (sin_confirmar or set()) - literales_edad()
@@ -155,6 +156,8 @@ def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None, si
     texto = ", ".join(partes) + "."
     if dudosos:
         texto += " Sin confirmar: " + _lista(dudosos) + "."
+    if menciones:
+        texto += f" También mencionaste: {', '.join(sorted(menciones))} (no se usa para decidir)."
     if grupo:
         texto += f" La consulta es para: {grupo[0].lower() + grupo[1:]}."
     return texto + " ¿Es correcto?"

@@ -15,8 +15,8 @@ from fastapi.staticfiles import StaticFiles
 from app.datos import (cargar, ids_alarma, lexico, literales_edad, niveles, nombre, pregunta,
                        preguntas_especiales, sintomas)
 from app.datos import zona as datos_zona
-from app.motor import (arbol, dialogo, edad, extractor, fichas, fsm, grafo, inferencia, medidas, preguntas, red_vial,
-                       relaciones, ruteo, seguros, verificacion, vista)
+from app.motor import (arbol, dialogo, edad, extractor, fichas, fsm, grafo, inferencia, medidas, menciones,
+                       preguntas, red_vial, relaciones, ruteo, seguros, verificacion, vista)
 from app.motor.extractor_keywords import es_si, normalizar
 from app.schemas import ChatRequest, ChatResponse, EstablecimientoResultado, Opcion, Resultado
 
@@ -57,6 +57,7 @@ peticiones: dict[str, deque] = defaultdict(deque)
 def nueva_sesion(seguro: str | None = None) -> dict:
     """`seguro` se conserva entre consultas: se pregunta una sola vez por sesión."""
     return {"estado": fsm.Q0, "presentes": set(), "ausentes": set(), "pendiente": None, "turnos": 0,
+            "menciones": set(),      # menciones registradas que no entran a la lógica (p. ej. náuseas)
             "candidatos": [],        # candidatos de alarma pendientes de confirmación
             "candidato_alarma": None,  # candidato de alarma que se está preguntando actualmente
             "candidato_intentos": {},  # intentos de respuesta ambigua por cada síntoma candidato: {sid: int}
@@ -283,6 +284,8 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
         traza.append("Ubicación recibida sin haberla pedido: se ignora")
     if not texto:
         return "vacio"
+
+    s.setdefault("menciones", set()).update(menciones.detectar(texto))
 
     extr, fuente = extractor.extraer(texto)
     traza += extr.correcciones                    # "Corregí 'fievre' → 'fiebre' (distancia 1)"
@@ -595,7 +598,8 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
                 traza.append(f"Ya se corrigió {s['correcciones']} veces: no se ofrecen más correcciones")
                 return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_confirmar(False),
                                     mensaje="Ya corregimos varias veces. Si algo no calza, empieza una «Nueva consulta»; "
-                                            "si no, confirma. " + dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s)))
+                                            "si no, confirma. " + dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s),
+                                                                                        menciones=s.get("menciones")))
             s["correccion_modo"] = "elegir"
             return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_quitar(s["presentes"]),
                                 mensaje="¿Qué quieres corregir?")
@@ -677,7 +681,8 @@ def resumen_grupo(s: dict) -> str | None:
 def pedir_confirmacion(s: dict, traza: list[str], prefijo: str = "") -> ChatResponse:
     """«Entendí que tienes… ¿Es correcto?»: se muestra antes de concluir para que el usuario pueda corregir."""
     s["confirmando"], s["pendiente"], s["correccion_modo"] = True, None, None
-    texto = dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s), sin_confirmar=s.get("sin_confirmar"))
+    texto = dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s),
+                                  sin_confirmar=s.get("sin_confirmar"), menciones=s.get("menciones"))
     traza.append("Fin del interrogatorio: se pide confirmar el resumen antes de concluir")
     puede = s["correcciones"] < dialogo.MAX_CORRECCIONES
     return ChatResponse(estado=s["estado"], mensaje=prefijo + texto, traza=traza, opciones=dialogo.opciones_confirmar(puede))
