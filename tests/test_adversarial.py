@@ -579,7 +579,7 @@ def test_i12_establecimiento_a_mas_de_150_m_de_su_nodo_es_error():
 
 def test_advertencias_no_invalidan_la_base():
     r = verificacion.verificar()
-    assert r["consistente"] and any("convulsion" in a for a in r["advertencias"])   # clave repetida en datos del equipo
+    assert r["consistente"] and any("revisar=true" in a for a in r["advertencias"])
 
 
 def test_siempre_termina():

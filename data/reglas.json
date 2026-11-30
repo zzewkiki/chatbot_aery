@@ -26,7 +26,7 @@
 
     {"id": "A5", "tipo": "alarma", "si": ["vomitos_persistentes"], "entonces": "urgencia_alta", "explicacion": "Vómitos persistentes: signo de alarma (dengue) y riesgo de deshidratación", "fuente": "gob.pe/41804", "revisar": true},
     {"id": "A6", "tipo": "alarma", "si": ["dolor_abdominal_intenso"], "entonces": "urgencia_alta", "explicacion": "Dolor abdominal intenso y sostenido: signo de alarma", "fuente": "gob.pe/41804", "revisar": true},
-    {"id": "A7", "tipo": "alarma", "si": ["somnolencia"], "entonces": "urgencia_alta", "explicacion": "Somnolencia, decaimiento o convulsión", "fuente": "dge.gob.pe Informacion_dengue", "revisar": true},
+    {"id": "A7", "tipo": "alarma", "si": ["somnolencia"], "entonces": "urgencia_alta", "explicacion": "Somnolencia o decaimiento", "fuente": "dge.gob.pe Informacion_dengue", "revisar": true},
     {"id": "A8", "tipo": "alarma", "si": ["labios_azulados"], "entonces": "urgencia_alta", "explicacion": "Labios azulados: falta de oxígeno", "fuente": "gob.pe/8733", "revisar": true},
     {"id": "A9", "tipo": "alarma", "si": ["respiracion_rapida"], "entonces": "urgencia_alta", "explicacion": "Respiración rápida o hundimiento de costillas", "fuente": "gob.pe/41723", "revisar": true},
     {"id": "A10", "tipo": "alarma", "si": ["silbido_pecho"], "entonces": "urgencia_alta", "explicacion": "Pecho que silba o ronca", "fuente": "minsa noticia 33392", "revisar": true},
