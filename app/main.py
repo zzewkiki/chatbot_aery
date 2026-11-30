@@ -59,6 +59,7 @@ def nueva_sesion(seguro: str | None = None) -> dict:
             "candidatos": [],        # candidatos de alarma pendientes de confirmación
             "candidato_alarma": None,  # candidato de alarma que se está preguntando actualmente
             "candidato_intentos": {},  # intentos de respuesta ambigua por cada síntoma candidato: {sid: int}
+            "pregunta_intentos": {},   # intentos de respuesta ambigua por pregunta no de alarma: {sid: int}
             "seguro": seguro, "seguro_intentos": 0,
             "nivel": None,       # urgencia de la última conclusión
             "centro": None,      # {"nivel": ...} mientras se busca un establecimiento (sin coordenadas)
@@ -350,6 +351,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
                 s["candidatos"].pop(0)
             s["candidato_alarma"] = None
             s.setdefault("candidato_intentos", {})[pendiente] = 0
+            s.setdefault("pregunta_intentos", {})[pendiente] = 0
         elif es_candidato_actual:
             # Respuesta ambigua a candidato de alarma ("no sé", "más o menos", "aajá"):
             intentos = s.setdefault("candidato_intentos", {}).get(pendiente, 0) + 1
@@ -368,6 +370,19 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
             else:
                 # NUNCA marcar ausente por algo que no sea un "no" claro. Se mantiene para repetir la pregunta.
                 traza.append(f"Respuesta ambigua a '{pendiente}': se repetirá la pregunta sin marcar ausente (intento {intentos}/2)")
+                contestada = False
+        else:
+            # Pregunta NO de alarma con respuesta ambigua ("no sé", etc.):
+            # Máximo 2 repeticiones; a la 3.ª respuesta ambigua se asume ausente
+            intentos = s.setdefault("pregunta_intentos", {}).get(pendiente, 0) + 1
+            s["pregunta_intentos"][pendiente] = intentos
+            if intentos > 2:
+                s["ausentes"].add(pendiente)
+                traza.append(f"Tras 2 repeticiones con duda se asume '{pendiente}' como ausente")
+                contestada = True
+                s["pregunta_intentos"][pendiente] = 0
+            else:
+                traza.append(f"Respuesta ambigua a '{pendiente}': repetición {intentos}/2")
                 contestada = False
     if contestada:
         s["pendiente"] = None
