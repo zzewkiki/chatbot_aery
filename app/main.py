@@ -1,6 +1,7 @@
 """Backend FastAPI. Orquesta: extractor → Mealy → árbol → motor lógico → seguro → ubicación → Dijkstra."""
 import copy
 import logging
+import os
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -54,8 +55,15 @@ sesiones: dict[str, dict] = {}
 peticiones: dict[str, deque] = defaultdict(deque)
 
 
+def modo_clinica() -> bool:
+    """Indica si el sistema opera en modo clínica (se asume seguro privado/convenio para la demo)."""
+    return os.getenv("MODO_CLINICA", "0").lower() in ("1", "true", "si")
+
+
 def nueva_sesion(seguro: str | None = None) -> dict:
     """`seguro` se conserva entre consultas: se pregunta una sola vez por sesión."""
+    if seguro is None and modo_clinica():
+        seguro = "eps_privado"
     return {"estado": fsm.Q0, "presentes": set(), "ausentes": set(), "pendiente": None, "turnos": 0,
             "menciones": set(),      # menciones registradas que no entran a la lógica (p. ej. náuseas)
             "candidatos": [],        # candidatos de alarma pendientes de confirmación
@@ -526,6 +534,8 @@ def reiterar(s: dict, traza: list[str]) -> ChatResponse:
 
 def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
     s = sesiones.setdefault(req.sesion, nueva_sesion())
+    if s.get("seguro") is None and modo_clinica():
+        s["seguro"] = "eps_privado"
     traza: list[str] = ["Nueva consulta"] if nueva_consulta else []
     anterior = s["estado"]
     texto = req.mensaje.strip()
@@ -758,7 +768,11 @@ def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, modo: str = "te
     else:
         s["centro"] = {"nivel": urg}
         if s["seguro"]:
-            paso(s, "seguro", traza, f"seguro ya conocido: {s['seguro']}")
+            if modo_clinica():
+                paso(s, "seguro", traza, "Seguro asumido: convenio de la clínica (modo demostración)")
+                traza.append("Seguro asumido: convenio de la clínica (modo demostración)")
+            else:
+                paso(s, "seguro", traza, f"seguro ya conocido: {s['seguro']}")
             siguiente, opciones = texto_pedir_ubicacion(s), opciones_ubicacion()
         else:
             paso(s, "buscar_centro", traza)
