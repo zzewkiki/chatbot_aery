@@ -6,7 +6,10 @@ from tests.ayudas import enviar, hasta_conclusion, nueva
 
 @pytest.fixture(autouse=True)
 def apagar_llm(monkeypatch):
-    monkeypatch.setenv("MATEDIS_LLM", "0")
+    from app.motor import extractor_llm
+    monkeypatch.setattr(extractor_llm, "extraer", lambda texto: None)
+    for k in ("LLM_API_KEY", "LLM_BASE_URL", "LLM_MODEL"):
+        monkeypatch.delenv(k, raising=False)
 
 
 def _llegar_a_media(sesion: str, vista: str = "tecnica") -> dict:
