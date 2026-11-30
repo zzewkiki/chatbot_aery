@@ -139,14 +139,17 @@ def _lista(ids) -> str:
     return ", ".join(sorted({nombre(i) for i in ids}))
 
 
-def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None) -> str:
+def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None, sin_confirmar: set[str] | None = None) -> str:
     """«Entendí que tienes: … y que NO tienes: … ¿Es correcto?» con nombres legibles, nunca ids."""
     tiene = presentes - literales_edad()
-    no_tiene = ausentes - literales_edad()
+    dudosos = (sin_confirmar or set()) - literales_edad()
+    no_tiene = (ausentes - dudosos) - literales_edad()
     partes = ["Entendí que tienes: " + _lista(tiene) if tiene else "Entendí que no mencionaste síntomas"]
     if no_tiene:
         partes.append("y que NO tienes: " + _lista(no_tiene))
     texto = ", ".join(partes) + "."
+    if dudosos:
+        texto += " Sin confirmar: " + _lista(dudosos) + "."
     if grupo:
         texto += f" La consulta es para: {grupo[0].lower() + grupo[1:]}."
     return texto + " ¿Es correcto?"

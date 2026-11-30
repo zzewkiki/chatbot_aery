@@ -74,7 +74,8 @@ def nueva_sesion(seguro: str | None = None) -> dict:
             "correccion": None,      # lo que pidió corregir: {"tipo": "mostrar" | "quitar" | "agregar", "id": ...}
             "correcciones": 0,       # cuántas veces corrigió (tope: dialogo.MAX_CORRECCIONES)
             "pila": [],              # estados anteriores de la sesión, para «Me equivoqué» (máximo MAX_PILA)
-            "alarma_ultima": False}  # la última respuesta del usuario fue un signo de alarma
+            "alarma_ultima": False,  # la última respuesta del usuario fue un signo de alarma
+            "sin_confirmar": set()}  # síntomas asumidos ausentes por duda o tope de turnos (se muestran aparte en confirmación)
 
 
 # ---------- manejo de errores: el usuario nunca ve una traza ----------
@@ -352,10 +353,14 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
             s["candidato_alarma"] = None
             s.setdefault("candidato_intentos", {})[pendiente] = 0
             s.setdefault("pregunta_intentos", {})[pendiente] = 0
-        elif es_candidato_actual:
-            # Respuesta ambigua a candidato de alarma ("no sé", "más o menos", "aajá"):
-            intentos = s.setdefault("candidato_intentos", {}).get(pendiente, 0) + 1
-            s["candidato_intentos"][pendiente] = intentos
+        elif es_candidato_actual or pendiente in ids_alarma():
+            # Respuesta ambigua a alarma (candidato o pregunta directa del árbol):
+            # Máximo 1 repetición; a la 2ª respuesta ambigua se asume PRESENTE por precaución
+            intentos = s.setdefault("candidato_intentos" if es_candidato_actual else "pregunta_intentos", {}).get(pendiente, 0) + 1
+            if es_candidato_actual:
+                s["candidato_intentos"][pendiente] = intentos
+            else:
+                s["pregunta_intentos"][pendiente] = intentos
             if intentos >= 2:
                 # Tras la 2ª respuesta ambigua, se trata como PRESENTE por precaución (deriva a emergencia)
                 s["presentes"].add(pendiente)
@@ -366,7 +371,8 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
                 if s.get("candidatos") and s["candidatos"][0] == pendiente:
                     s["candidatos"].pop(0)
                 s["candidato_alarma"] = None
-                s["candidato_intentos"][pendiente] = 0
+                s.setdefault("candidato_intentos", {})[pendiente] = 0
+                s.setdefault("pregunta_intentos", {})[pendiente] = 0
             else:
                 # NUNCA marcar ausente por algo que no sea un "no" claro. Se mantiene para repetir la pregunta.
                 traza.append(f"Respuesta ambigua a '{pendiente}': se repetirá la pregunta sin marcar ausente (intento {intentos}/2)")
@@ -378,6 +384,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
             s["pregunta_intentos"][pendiente] = intentos
             if intentos > 2:
                 s["ausentes"].add(pendiente)
+                s.setdefault("sin_confirmar", set()).add(pendiente)
                 traza.append(f"Tras 2 repeticiones con duda se asume '{pendiente}' como ausente")
                 contestada = True
                 s["pregunta_intentos"][pendiente] = 0
@@ -600,6 +607,21 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
     # 3. Motor lógico + matriz como filtro previo
     s["confirmando"], s["correccion_modo"] = False, None
     s["turnos"] += 1
+    if s["turnos"] >= MAX_TURNOS and s.get("pendiente"):
+        pend = s["pendiente"]
+        if pend in ids_alarma():
+            s["presentes"].add(pend)
+            s["candidato_precaucion"] = True
+            traza.append(f"Tope de turnos alcanzado ({MAX_TURNOS}): por precaución se asume presencia del síntoma de alarma '{pend}'")
+            if s.get("candidatos") and s["candidatos"][0] == pend:
+                s["candidatos"].pop(0)
+            s["candidato_alarma"] = None
+        else:
+            s["ausentes"].add(pend)
+            s.setdefault("sin_confirmar", set()).add(pend)
+            traza.append(f"Tope de turnos: '{pend}' sin confirmar, asumido ausente")
+        s["pendiente"] = None
+
     hechos, pasos, iters = inferencia.inferir(inferencia.literales(s["presentes"], s["ausentes"]))
     traza.append(f"Matriz síntoma-cuadro (candidatos): {relaciones.candidatos(s['presentes'])}")
     traza += pasos
@@ -640,7 +662,7 @@ def resumen_grupo(s: dict) -> str | None:
 def pedir_confirmacion(s: dict, traza: list[str], prefijo: str = "") -> ChatResponse:
     """«Entendí que tienes… ¿Es correcto?»: se muestra antes de concluir para que el usuario pueda corregir."""
     s["confirmando"], s["pendiente"], s["correccion_modo"] = True, None, None
-    texto = dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s))
+    texto = dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s), sin_confirmar=s.get("sin_confirmar"))
     traza.append("Fin del interrogatorio: se pide confirmar el resumen antes de concluir")
     puede = s["correcciones"] < dialogo.MAX_CORRECCIONES
     return ChatResponse(estado=s["estado"], mensaje=prefijo + texto, traza=traza, opciones=dialogo.opciones_confirmar(puede))
@@ -650,6 +672,7 @@ def quitar_sintoma(s: dict, id_: str, traza: list[str]) -> None:
     """El usuario dice que NO tiene ese síntoma: pasa a ausente. Si disparaba un seguimiento, este y sus efectos se anulan."""
     s["presentes"].discard(id_)
     s["ausentes"].add(id_)
+    s.setdefault("sin_confirmar", set()).discard(id_)
     for sg in cargar("arbol").get("seguimientos", []):
         if sg["si"] == id_:
             s["respondidas"].discard(sg["pregunta"])
