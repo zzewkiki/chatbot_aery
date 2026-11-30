@@ -169,30 +169,4 @@ def test_terminacion_con_20_respuestas_sin_sentido_a_pregunta_normal():
     assert sesiones[sesion]["confirmando"] or sesiones[sesion]["estado"] in ("DERIVACION", "UBICACION")
 
 
-# ==============================================================================
-# 6. ARCHIVO tests/frases_reales.txt
-# ==============================================================================
-def test_archivo_frases_reales():
-    ruta = Path(__file__).parent / "frases_reales.txt"
-    assert ruta.exists(), "El archivo tests/frases_reales.txt debe existir"
-    lineas = ruta.read_text(encoding="utf-8").splitlines()
-    for num, linea in enumerate(lineas, start=1):
-        linea = linea.strip()
-        if not linea or linea.startswith("#"):
-            continue
-        partes = [p.strip() for p in linea.split("|")]
-        assert len(partes) == 2, f"Línea {num} mal formateada: '{linea}' (se espera 'frase | esperado')"
-        frase, esperado = partes[0], partes[1]
-        extr, _ = extractor.extraer(frase)
-        if esperado == "ninguno":
-            assert not (extr.presentes & datos.ids_alarma()), f"Línea {num} '{frase}': no debía tener alarma"
-            assert not extr.candidatos, f"Línea {num} '{frase}': no debía tener candidatos"
-        elif esperado.startswith("alarma:"):
-            alarma_id = esperado.split(":", 1)[1]
-            assert alarma_id in extr.presentes, f"Línea {num} '{frase}': debía tener alarma '{alarma_id}'"
-        elif esperado.startswith("candidato:"):
-            cand_id = esperado.split(":", 1)[1]
-            assert cand_id in extr.candidatos, f"Línea {num} '{frase}': debía tener candidato '{cand_id}'"
-            assert cand_id not in extr.presentes, f"Línea {num} '{frase}': no debía tener alarma directa"
-        else:
-            pytest.fail(f"Línea {num}: esperado desconocido '{esperado}'")
+

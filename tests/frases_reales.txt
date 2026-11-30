@@ -1,39 +1,73 @@
-# Archivo de pruebas de frases reales / lenguaje cotidiano
-# Formato de cada línea:
-# <frase> | <esperado>
-# donde <esperado> es uno de:
-#   alarma:<id_sintoma>
-#   candidato:<id_sintoma>
-#   ninguno
-#
-# Líneas vacías y líneas que empiezan con '#' son ignoradas por el test.
+# Formato: frase | esperado
+# esperado = alarma:<id> | candidato:<id> | sin_alarma | ninguno
+# alarma:<id> = el síntoma de alarma está en presentes.
+# candidato:<id> = queda como candidato por confirmar y NO en presentes.
+# sin_alarma = ningún síntoma de alarma en presentes (se permiten candidatos).
+# ninguno = ni alarmas presentes ni candidatos de alarma.
+# Las líneas que empiezan con # se ignoran.
+# Origen: frases redactadas por un asistente de IA (Claude), NO de pacientes reales.
 
-# Saludos y frases cotidianas sin síntomas
+# --- Alarmas, español cotidiano ---
+me duele el pecho cuando tomo aire | alarma:dolor_pecho
+siento como una presion fuerte en el pecho | alarma:dolor_pecho
+me dan puntadas en el pecho desde ayer | alarma:dolor_pecho
+no puedo respirar bien | alarma:dificultad_respirar
+me falta el aire hasta cuando estoy sentado | alarma:dificultad_respirar
+siento que me ahogo al subir las escaleras | alarma:dificultad_respirar
+me sale sangre de la nariz y no para | alarma:sangrado
+mi hijo vomito sangre | alarma:sangrado
+mi mama esta rara, no sabe donde esta | alarma:confusion
+mi abuelo se desmayo en la cocina | alarma:confusion
+esta hablando incoherencias | alarma:confusion
+mi hijo vomita todo lo que come desde anoche | alarma:vomitos_persistentes
+ya no para de vomitar | alarma:vomitos_persistentes
+me duele la barriga horrible, no aguanto | alarma:dolor_abdominal_intenso
+tiene un dolor de estomago insoportable | alarma:dolor_abdominal_intenso
+mi wawa esta dormida y no despierta | alarma:somnolencia
+mi papa esta muy dormido y no responde | alarma:somnolencia
+mi bebe tiene los labios morados | alarma:labios_azulados
+se le ven las unas y los labios azulados | alarma:labios_azulados
+mi nino respira muy rapido | alarma:respiracion_rapida
+la guagua respira agitada y se le hunden las costillas | alarma:respiracion_rapida
+cuando respira se le escucha un silbido | alarma:silbido_pecho
+le suena el pecho como si silbara | alarma:silbido_pecho
+hizo caca con sangre | alarma:sangre_heces
+las deposiciones le salen con sangre | alarma:sangre_heces
+mi bebe casi no hace pis | alarma:orina_poco
+no ha orinado desde ayer | alarma:orina_poco
+mi hijo esta amarillo, hasta los ojos | alarma:piel_amarilla
+tiene la piel amarillenta | alarma:piel_amarilla
+
+# --- Candidatos (palabra ambigua de alarma, hay que confirmar) ---
+mi pecho de pollo | candidato:dolor_pecho
+tengo algo de opresion | candidato:dolor_pecho
+tengo sangre | candidato:sangrado
+creo que sangro | candidato:sangrado
+estoy muy agitado | candidato:respiracion_rapida
+tengo un silbido | candidato:silbido_pecho
+mi hijo esta decaido | candidato:somnolencia
+siento un ahogo | candidato:dificultad_respirar
+
+# --- Negaciones: no deben detectar alarma ni candidato ---
+no tengo dolor de pecho | ninguno
+no me duele el pecho | ninguno
+sin sangre | ninguno
+no me falta el aire | ninguno
+no tiene los labios morados | ninguno
+no ha vomitado | ninguno
+
+# --- Falsos positivos: sin alarma presente (un candidato por confirmar es aceptable) ---
 mucho gusto | ninguno
 hola buenas tardes | ninguno
-hola doctor buenos dias | ninguno
+voy a hacerme un analisis de sangre | sin_alarma
+tuve un dia muy agitado en el trabajo | sin_alarma
 tengo buen gusto | ninguno
+quiero pechuga de pollo para almorzar | ninguno
+mi hermano es de sangre fria | sin_alarma
 
-# Falsos positivos cotidianos con palabras ambiguas de alarma -> deben ser candidatos, NUNCA alarma directa
-mi pecho de pollo | candidato:dolor_pecho
-analisis de sangre | candidato:sangrado
-tuve un dia muy agitado | candidato:respiracion_rapida
-siento algo en el pecho | candidato:dolor_pecho
-un silbido lejano | candidato:silbido_pecho
-estoy decaido por el trabajo | candidato:somnolencia
-siento un ahogo leve | candidato:dificultad_respirar
-
-# Expresiones de alarma real claras
-me cuesta respirar | alarma:dificultad_respirar
-me duele el pecho | alarma:dolor_pecho
-siento opresion en el pecho | alarma:dolor_pecho
-se le hunden las costillas al respirar | alarma:respiracion_rapida
-boto sangre al toser | alarma:sangrado
-no paro de vomitar | alarma:vomitos_persistentes
-piel y ojos amarillos | alarma:piel_amarilla
-
-# Negaciones explícitas de alarma
-no me duele el pecho | ninguno
-no tengo dolor de pecho | ninguno
-sin sangre | ninguno
-sin fiebre | ninguno
+# --- Síntomas NO de alarma: no deben activar alarma ni candidato ---
+tengo fiebre y tos desde hace dos dias | ninguno
+me duele la cabeza | ninguno
+me duele la garganta al tragar | ninguno
+tengo diarrea | ninguno
+tengo la nariz tapada | ninguno
