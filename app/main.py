@@ -56,6 +56,8 @@ peticiones: dict[str, deque] = defaultdict(deque)
 def nueva_sesion(seguro: str | None = None) -> dict:
     """`seguro` se conserva entre consultas: se pregunta una sola vez por sesión."""
     return {"estado": fsm.Q0, "presentes": set(), "ausentes": set(), "pendiente": None, "turnos": 0,
+            "candidatos": [],        # candidatos de alarma pendientes de confirmación
+            "candidato_alarma": None,  # candidato de alarma que se está preguntando actualmente
             "seguro": seguro, "seguro_intentos": 0,
             "nivel": None,       # urgencia de la última conclusión
             "centro": None,      # {"nivel": ...} mientras se busca un establecimiento (sin coordenadas)
@@ -272,9 +274,17 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
 
     extr, fuente = extractor.extraer(texto)
     traza += extr.correcciones                    # "Corregí 'fievre' → 'fiebre' (distancia 1)"
-    traza.append(f"Extractor ({fuente}): presentes={sorted(extr.presentes)} ausentes={sorted(extr.ausentes)}")
+    traza.append(f"Extractor ({fuente}): presentes={sorted(extr.presentes)} ausentes={sorted(extr.ausentes)}"
+                 + (f" candidatos={sorted(extr.candidatos)}" if extr.candidatos else ""))
     con_sintomas = bool(extr.presentes or extr.ausentes)
     alarma = extractor.hay_alarma(extr)
+
+    # (b) En DERIVACION o UBICACION: no se preguntan candidatos
+    if estado not in ("DERIVACION", "UBICACION") and extr.candidatos:
+        for c in sorted(extr.candidatos):
+            if c not in s["presentes"] and c not in s["ausentes"] and c not in s.setdefault("candidatos", []):
+                s["candidatos"].append(c)
+                traza.append(f"Candidato de alarma detectado: {c} (se preguntará)")
 
     if estado == "SEGURO" and not alarma:
         sid = seguros.reconocer(texto)
@@ -324,6 +334,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
     pendiente = s["pendiente"]    # se guarda antes de limpiarlo, para evaluar la alarma de ESTE mensaje
     contestada, alarma_respuesta = False, False
     alarmas_antes = s["presentes"] & ids_alarma()
+    es_candidato_actual = s.get("candidato_alarma") and s["candidato_alarma"] == pendiente
     if pendiente in preguntas_especiales():
         contestada = responder_especial(s, pendiente, texto, traza)
         alarma_respuesta = bool((s["presentes"] & ids_alarma()) - alarmas_antes)      # p. ej. «Fuerte y no se me pasa»
@@ -334,6 +345,14 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
             traza.append(f"Respuesta a '{pendiente}': {'sí' if r else 'no'}")
             contestada = True
             alarma_respuesta = r and pendiente in ids_alarma()     # solo la alarma de ESTE mensaje cuenta
+            if s.get("candidatos") and s["candidatos"][0] == pendiente:
+                s["candidatos"].pop(0)
+            s["candidato_alarma"] = None
+        elif es_candidato_actual:
+            # Respuesta ambigua a candidato de alarma ("no sé", "más o menos", "aajá"):
+            # NUNCA marcar ausente por algo que no sea un "no" claro. Se mantiene para repetir la pregunta.
+            traza.append(f"Respuesta ambigua a '{pendiente}': se repetirá la pregunta sin marcar ausente")
+            contestada = False
     if contestada:
         s["pendiente"] = None
     s["presentes"] |= extr.presentes
@@ -344,7 +363,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
         return "alarma"
     if contestada:
         return "respuesta"
-    if con_sintomas or con_edad or con_medidas:
+    if con_sintomas or con_edad or con_medidas or (s.get("candidatos") and not es_candidato_actual):
         s["aclaracion"] = None
         return "sintomas"
 
@@ -554,11 +573,21 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
     traza.append(f"Inferencia terminó en {iters} iteraciones")
     urg = inferencia.urgencia(hechos)
 
-    # 4. Árbol: siguiente pregunta, o concluir
-    prox = arbol.siguiente_pregunta(s["presentes"], ausentes_arbol(s))
+    # 4. Candidatos pendientes de alarma, Árbol: siguiente pregunta, o concluir
     if urg == "urgencia_alta":                        # alarma: se deriva de inmediato, sin pedir confirmación
         paso(s, "conclusion", traza, "urgencia alta: no se pide confirmación")
         return derivar(s, urg, traza, cuadros=inferencia.cuadros(hechos), hechos=hechos)
+
+    if s.get("candidatos"):
+        prox = s["candidatos"][0]
+        s["pendiente"] = prox
+        s["candidato_alarma"] = prox
+        traza.append(f"Confirmando candidato de alarma: {prox}")
+        prefijo = prefijo_extra + ("Perdona, no te entendí bien. " if salida == "repetir" else "")
+        texto_pregunta, opciones = dialogo.pregunta_y_opciones(prox)
+        return ChatResponse(estado=s["estado"], mensaje=prefijo + texto_pregunta, traza=traza, opciones=opciones)
+
+    prox = arbol.siguiente_pregunta(s["presentes"], ausentes_arbol(s))
     if prox is None or s["turnos"] >= MAX_TURNOS:     # fin del interrogatorio: antes de concluir, se confirma
         return pedir_confirmacion(s, traza, prefijo_extra + ("Perdona, no te entendí. " if salida == "repetir" else ""))
 

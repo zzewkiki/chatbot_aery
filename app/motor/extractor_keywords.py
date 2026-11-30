@@ -32,7 +32,14 @@ def _frases() -> list[tuple[list[str], str]]:
     return sorted(frases, key=lambda f: -len(f[0]))
 
 
-SOLO_EXACTAS = {"si", "sip", "claro", "obvio", "aja", "correcto", "nop"}   # respuestas sí/no: tampoco se corrigen
+SOLO_EXACTAS = {"si", "sip", "claro", "obvio", "aja", "aaja", "correcto", "nop"}   # respuestas sí/no: tampoco se corrigen
+
+# Palabras ambiguas de una sola palabra:
+# - AMBIGUAS_ALARMA: en texto libre generan síntoma CANDIDATO (se confirma con pregunta). En mensaje de una palabra cuentan directo.
+#   Si están negadas ("sin sangre", "no me duele el pecho") pasan directo a ausentes.
+# - AMBIGUAS_NO_ALARMA: en texto libre se ignoran (caen en "no entendí"). En mensaje de una sola palabra o como respuesta cuentan directo.
+AMBIGUAS_ALARMA = frozenset({"pecho", "opresion", "sangre", "sangro", "agitado", "silbido", "decaido", "decaida", "ahogo"})
+AMBIGUAS_NO_ALARMA = frozenset({"gusto", "olfato", "cabeza", "ojos", "garganta", "barriga", "estomago", "musculos", "articulaciones"})
 
 
 @lru_cache
@@ -85,9 +92,10 @@ def extraer(texto: str) -> Extraccion:
     dudas = [d.split() for d in cfg["dudas"]]
     tokens, correcciones = corregir_ortografia(normalizar(texto).split())
     frases = _frases()
+    es_palabra_sola = len(tokens) == 1
 
     estado = "AFIRMA"
-    presentes, ausentes = set(), set()
+    presentes, ausentes, candidatos = set(), set(), set()
     posiciones_alarma, posiciones_duda = [], []
     i = 0
     while i < len(tokens):
@@ -117,6 +125,19 @@ def extraer(texto: str) -> Extraccion:
         # reconocimiento de síntomas (coincidencia más larga primero)
         for frase, sid in frases:
             if tokens[i:i + len(frase)] == frase:
+                palabra = frase[0] if len(frase) == 1 else None
+                if palabra and not es_palabra_sola:
+                    if palabra in AMBIGUAS_NO_ALARMA and estado == "AFIRMA":
+                        # En texto libre se ignoran las ambiguas de no-alarma
+                        i += len(frase) - 1
+                        break
+                    if palabra in AMBIGUAS_ALARMA:
+                        if estado == "NIEGA":
+                            ausentes.add(sid)  # "sin sangre", "no me duele el pecho" -> ausente sin preguntar
+                        else:
+                            candidatos.add(sid) # no entra a presentes ni dispara alarma directa
+                        i += len(frase) - 1
+                        break
                 (ausentes if estado == "NIEGA" else presentes).add(sid)
                 if sid in ids_alarma() and estado == "AFIRMA":
                     posiciones_alarma.append(i)
@@ -125,16 +146,24 @@ def extraer(texto: str) -> Extraccion:
         i += 1
 
     ausentes -= presentes  # si se afirma en algún punto, gana "presente" (fallar hacia la seguridad)
+    candidatos -= presentes
+    candidatos -= ausentes
     incierta = any(abs(a - d) <= VENTANA_DUDA for a in posiciones_alarma for d in posiciones_duda)
-    return Extraccion(presentes=presentes, ausentes=ausentes, alarma_incierta=incierta, correcciones=correcciones)
+    return Extraccion(presentes=presentes, ausentes=ausentes, candidatos=candidatos,
+                      alarma_incierta=incierta, correcciones=correcciones)
 
 
 def es_si(texto: str) -> bool | None:
     """Respuesta a una pregunta cerrada: True, False o None si no es sí/no."""
-    t = normalizar(texto).split()
+    normal = normalizar(texto).strip()
+    t = normal.split()
     if not t:
         return None
-    if t[0] in {"si", "sip", "claro", "obvio", "aja", "correcto"}:
+    # Frases de duda que empiezan con "no" (p. ej. "no sé", "no estoy seguro") no son un "no"
+    dudas = {"no se", "no estoy seguro", "no estoy segura", "no sabria", "no lo se"}
+    if any(normal == d or normal.startswith(d + " ") for d in dudas):
+        return None
+    if t[0] in {"si", "sip", "claro", "obvio", "aja", "aaja", "correcto"}:
         return True
     if t[0] in {"no", "nop", "nada", "tampoco"}:
         return False
