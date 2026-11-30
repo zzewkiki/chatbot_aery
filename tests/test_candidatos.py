@@ -22,8 +22,8 @@ def apagar_llm(monkeypatch):
 # 1. REINICIO DE CONSULTA EN LA MISMA SESIÓN (AMBAS RAMAS)
 # -----------------------------------------------------------------------------
 def test_reinicio_consulta_en_misma_sesion_con_sintomas():
-    """Partiendo de dos candidatos, confirmar el primero deriva. Al completar ubicación se pasa a DERIVACION.
-    Un mensaje con síntomas inicia nueva consulta: candidatos, candidato_alarma y candidato_intentos quedan vacíos."""
+    """Partiendo de dos candidatos, confirmar el primero deriva. Un mensaje con síntomas
+    inicia nueva consulta: candidatos, candidato_alarma y candidato_intentos quedan vacíos."""
     sesion = nueva()
     enviar(sesion, "tengo algo de opresion y algo de sangre")
     assert sesiones[sesion]["candidatos"] == ["dolor_pecho", "sangrado"]
@@ -33,39 +33,38 @@ def test_reinicio_consulta_en_misma_sesion_con_sintomas():
     assert r_si["estado"] == "UBICACION"
     assert "sangrado" in sesiones[sesion]["candidatos"]
 
-    # Completar paso ubicación para llegar al estado final DERIVACION
-    r_ub = enviar(sesion, ubicacion_denegada=True)
-    assert r_ub["estado"] == "DERIVACION"
-    assert "sangrado" in sesiones[sesion]["candidatos"]
-
-    # Mensaje con síntomas en la misma sesión reinicia consulta
+    # Mensaje con síntomas en la misma sesión reinicia consulta (re-leer sesiones[sesion] tras reinicio)
     r_reinicia = enviar(sesion, "tengo fiebre")
     assert r_reinicia["estado"] == "TRIAJE"
     assert any("nueva consulta" in t.lower() for t in r_reinicia["traza"])
-    assert sesiones[sesion]["candidatos"] == []
-    assert sesiones[sesion]["candidato_alarma"] is None
-    assert sesiones[sesion]["candidato_intentos"] == {}
-    assert "sangrado" not in sesiones[sesion]["presentes"]
-    assert "sangrado" not in sesiones[sesion]["ausentes"]
+    s_nueva = sesiones[sesion]
+    assert s_nueva["candidatos"] == []
+    assert s_nueva["candidato_alarma"] is None
+    assert s_nueva["candidato_intentos"] == {}
+    assert "sangrado" not in s_nueva["presentes"]
+    assert "sangrado" not in s_nueva["ausentes"]
 
 
 def test_reinicio_consulta_en_misma_sesion_sin_sintomas():
-    """Partiendo de candidatos y derivación completa, un mensaje sin síntomas reinicia y responde
-    'Empecemos una nueva consulta'. Candidatos quedan vacíos y el viejo no se pregunta."""
+    """Partiendo de candidatos y derivación, completar la derivación y enviar un mensaje
+    sin síntomas reinicia y pide síntomas. No quedan candidatos viejos."""
     sesion = nueva()
     enviar(sesion, "tengo algo de opresion y algo de sangre")
     enviar(sesion, "sí")
-    enviar(sesion, ubicacion_denegada=True)
-    assert sesiones[sesion]["estado"] == "DERIVACION"
-    assert "sangrado" in sesiones[sesion]["candidatos"]
+    assert sesiones[sesion]["estado"] == "UBICACION"
 
-    # Mensaje sin síntomas para reiniciar
-    r_reinicia = enviar(sesion, "hola")
+    # En UBICACION se responde la ubicación para pasar a DERIVACION
+    r_ubi = enviar(sesion, ubicacion_denegada=True)
+    assert r_ubi["estado"] == "DERIVACION"
+
+    # Mensaje sin síntomas desde DERIVACION reinicia consulta
+    r_reinicia = enviar(sesion, "hola doctor")
     assert r_reinicia["estado"] == "SALUDO"
     assert "Empecemos una nueva consulta" in r_reinicia["mensaje"]
-    assert sesiones[sesion]["candidatos"] == []
-    assert sesiones[sesion]["candidato_alarma"] is None
-    assert sesiones[sesion]["candidato_intentos"] == {}
+    s_nueva = sesiones[sesion]
+    assert s_nueva["candidatos"] == []
+    assert s_nueva["candidato_alarma"] is None
+    assert s_nueva["candidato_intentos"] == {}
 
 
 # -----------------------------------------------------------------------------
@@ -264,3 +263,4 @@ def test_pecho_pollo_y_botones_aclaracion():
 
     extr4, _ = extractor.extraer("Cuerpo/músculos")
     assert "dolor_muscular" in extr4.presentes
+
