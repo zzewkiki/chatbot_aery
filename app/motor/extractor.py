@@ -15,8 +15,8 @@ def extraer(texto: str) -> tuple[Extraccion, str]:
 
     alarma_kw = kw.presentes & ids_alarma()
     presentes = llm.presentes | alarma_kw            # la alarma de keywords nunca se pierde
-    ausentes = llm.ausentes - presentes
-    candidatos = kw.candidatos - presentes - ausentes
+    candidatos = kw.candidatos - presentes           # el LLM marcando ausente no suprime candidatos de alarma
+    ausentes = (llm.ausentes - presentes) - candidatos
     return (
         Extraccion(presentes=presentes, ausentes=ausentes, candidatos=candidatos,
                    alarma_incierta=llm.alarma_incierta or kw.alarma_incierta, correcciones=kw.correcciones),
