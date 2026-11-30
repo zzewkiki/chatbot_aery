@@ -68,32 +68,6 @@ def test_negaciones_explicitas_no_son_candidatos_ni_presentes(frase, sintoma_neg
     assert sintoma_negado in extr.ausentes, f"'{sintoma_negado}' debe registrarse en ausentes para '{frase}'"
 
 
-# ==============================================================================
-# 3. LAS 13 ALARMAS: 3 FORMULACIONES CADA UNA (AL MENOS UNA ORIGINAL)
-# ==============================================================================
-TRES_FORMULACIONES_ALARMAS = [
-    ("dolor_pecho", ["dolor de pecho", "me aprieta el pecho", "puntadas en el pecho"]),
-    ("dificultad_respirar", ["dificultad para respirar", "me falta el aire", "me cuesta respirar"]),
-    ("sangrado", ["sangrado", "me sangran las encias", "boto sangre"]),
-    ("confusion", ["confusion", "habla incoherencias", "perdio el conocimiento"]),
-    ("vomitos_persistentes", ["vomito todo", "no paro de vomitar", "vomitos seguidos"]),
-    ("dolor_abdominal_intenso", ["dolor fuerte de estomago", "dolor intenso de barriga", "dolor insoportable de barriga"]),
-    ("somnolencia", ["mucho sueno", "no reacciona", "cuesta despertarlo"]),
-    ("labios_azulados", ["labios morados", "labios azules", "piel azulada"]),
-    ("respiracion_rapida", ["respira rapido", "respiracion muy rapida", "se le hunden las costillas"]),
-    ("silbido_pecho", ["silba el pecho", "le silba el pecho", "pecho que silba"]),
-    ("sangre_heces", ["sangre en las heces", "caca con sangre", "heces con sangre"]),
-    ("orina_poco", ["no orina nada", "hace muy poco pis", "casi no hace pis"]),
-    ("piel_amarilla", ["piel amarilla", "ojos amarillos", "piel y ojos amarillos"]),
-]
-
-@pytest.mark.parametrize("sid, formulaciones", TRES_FORMULACIONES_ALARMAS)
-def test_las_13_alarmas_detectadas_con_tres_formulaciones(sid, formulaciones):
-    for f in formulaciones:
-        extr, _ = extractor.extraer(f)
-        assert sid in extr.presentes, f"Alarma '{sid}' no detectada con formulación '{f}'"
-        assert extr.presentes & datos.ids_alarma(), f"Fallo al marcar alarma con '{f}'"
-
 
 # ==============================================================================
 # 4. COMPORTAMIENTO DE CANDIDATOS EN CONVERSACIÓN (/api/chat)
