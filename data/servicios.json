@@ -1,0 +1,28 @@
+{
+  "_nota": "Tabla de mapeo de cuadros clínicos a servicios asistenciales para sedes de Clínica AENA y reglas de derivación.",
+  "revisado_por_equipo": false,
+  "vocabulario": [
+    "emergencia",
+    "emergencia_pediatrica",
+    "medicina_general",
+    "pediatria",
+    "gastroenterologia",
+    "infectologia"
+  ],
+  "cuadro_servicio": {
+    "resfrio": "medicina_general",
+    "gripe": "medicina_general",
+    "faringitis": "medicina_general",
+    "covid19": "infectologia",
+    "dengue": "infectologia",
+    "gastroenteritis": "gastroenterologia",
+    "neumonia": "emergencia"
+  },
+  "reglas_cadena": [
+    "urgencia_alta -> emergencia (emergencia_pediatrica si es menor de 18)",
+    "menor de 18 no emergencia -> pediatria",
+    "sin cuadro -> medicina_general",
+    "si la sede elegible no tiene el servicio, cae al siguiente de la cadena y termina en medicina_general",
+    "si no hay sede, red publica"
+  ]
+}

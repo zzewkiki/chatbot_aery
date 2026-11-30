@@ -1,0 +1,82 @@
+{
+  "_nota": "Sedes de Clínica AENA y ampliación de red vial para modo clínica demostración. Pesos de vías_extra son minutos estimados razonables.",
+  "distritos_extra": {
+    "pueblo_libre": {"nombre": "Pueblo Libre", "lat": -12.0745, "lng": -77.0630},
+    "san_miguel":   {"nombre": "San Miguel",   "lat": -12.0775, "lng": -77.0925}
+  },
+  "vias_extra": [
+    ["pueblo_libre", "brena", 8],
+    ["pueblo_libre", "jesus_maria", 7],
+    ["san_miguel", "pueblo_libre", 9]
+  ],
+  "establecimientos": {
+    "aena_pueblo_libre": {
+      "nombre": "Clínica AENA - Sede Pueblo Libre",
+      "tipo": "hospital",
+      "distrito": "pueblo_libre",
+      "minutos": 3,
+      "lat": -12.0745,
+      "lng": -77.0630,
+      "direccion": "por confirmar",
+      "telefono": "por confirmar",
+      "coordenadas_fuente": "EJEMPLO (ficticia)",
+      "institucion": "Privado",
+      "revisar": true,
+      "emergencia_24h": true,
+      "servicios": ["emergencia", "emergencia_pediatrica", "medicina_general", "pediatria", "infectologia"],
+      "nodo": 32369,
+      "distancia_nodo_m": 27.7
+    },
+    "aena_san_miguel": {
+      "nombre": "Clínica AENA - Sede San Miguel",
+      "tipo": "hospital",
+      "distrito": "san_miguel",
+      "minutos": 3,
+      "lat": -12.0775,
+      "lng": -77.0925,
+      "direccion": "por confirmar",
+      "telefono": "por confirmar",
+      "coordenadas_fuente": "EJEMPLO (ficticia)",
+      "institucion": "Privado",
+      "revisar": true,
+      "emergencia_24h": true,
+      "servicios": ["emergencia", "medicina_general", "pediatria", "gastroenterologia", "infectologia"],
+      "nodo": 3844,
+      "distancia_nodo_m": 38.6
+    },
+    "aena_jesus_maria": {
+      "nombre": "Clínica AENA - Sede Jesús María",
+      "tipo": "centro_salud",
+      "distrito": "jesus_maria",
+      "minutos": 3,
+      "lat": -12.0750,
+      "lng": -77.0450,
+      "direccion": "por confirmar",
+      "telefono": "por confirmar",
+      "coordenadas_fuente": "EJEMPLO (ficticia)",
+      "institucion": "Privado",
+      "revisar": true,
+      "emergencia_24h": false,
+      "servicios": ["medicina_general", "pediatria"],
+      "nodo": 2551,
+      "distancia_nodo_m": 10.1
+    },
+    "aena_brena": {
+      "nombre": "Clínica AENA - Sede Breña",
+      "tipo": "centro_salud",
+      "distrito": "brena",
+      "minutos": 3,
+      "lat": -12.0590,
+      "lng": -77.0500,
+      "direccion": "por confirmar",
+      "telefono": "por confirmar",
+      "coordenadas_fuente": "EJEMPLO (ficticia)",
+      "institucion": "Privado",
+      "revisar": true,
+      "emergencia_24h": false,
+      "servicios": ["medicina_general"],
+      "nodo": 34381,
+      "distancia_nodo_m": 31.0
+    }
+  }
+}
