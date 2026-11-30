@@ -12,7 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.datos import cargar, ids_alarma, lexico, niveles, nombre, pregunta, preguntas_especiales
+from app.datos import cargar, ids_alarma, lexico, niveles, nombre, pregunta, preguntas_especiales, sintomas
 from app.datos import zona as datos_zona
 from app.motor import (arbol, dialogo, edad, extractor, fichas, fsm, grafo, inferencia, medidas, preguntas, red_vial,
                        relaciones, ruteo, seguros, verificacion, vista)
@@ -442,7 +442,7 @@ def _trae_sintomas(texto: str) -> bool:
     return bool(e.presentes or e.ausentes)
 
 
-def explicar(s: dict, traza: list[str], vista_modo: str = "paciente") -> ChatResponse:
+def explicar(s: dict, traza: list[str], vista_modo: str = "tecnica") -> ChatResponse:
     """«¿Por qué?»: explica la pregunta pendiente (con relaciones.py) y la repite. NO avanza la conversación: no consume
     turno, no cambia el estado, no apila y no modifica la pregunta pendiente."""
     paso(s, "explicar", traza, "no consume turno")
@@ -728,6 +728,12 @@ def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, vista: str = "p
         resultado = Resultado(urgencia=urg, volver_si=fichas.datos_resultado(cuadros, hechos)["volver_si"])
         frase_cuadro = ""
         cuadros_resp = []
+        n_txt = {"urgencia_alta": "alta", "urgencia_media": "media", "urgencia_baja": "baja"}.get(urg, urg)
+        s_pres = [nombre(sid) for sid in sorted(hechos) if sid in sintomas()]
+        if s_pres:
+            traza.append(f"Urgencia {n_txt} por: {', '.join(s_pres)}")
+        else:
+            traza.append(f"Urgencia {n_txt}: no se confirmó ningún síntoma específico")
     else:
         resultado = Resultado(urgencia=urg, **fichas.datos_resultado(cuadros, hechos))
         frase_cuadro = fichas.frase_cuadros(cuadros, hechos)
