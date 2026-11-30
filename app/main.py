@@ -241,6 +241,14 @@ def deducir_edad(s: dict, texto: str, traza: list[str]) -> bool:
     return True
 
 
+def _es_boton_correccion(s: dict, texto: str) -> bool:
+    """True si el texto es exactamente la etiqueta de un botón de corrección del resumen."""
+    normal = normalizar(texto).strip()
+    return s["confirmando"] and s["correccion_modo"] == "elegir" and (
+        normal == normalizar(dialogo.AGREGAR)
+        or any(normal == normalizar(dialogo.texto_quitar(i)) for i in dialogo.corregibles(s["presentes"])))
+
+
 def clasificar_confirmacion(s: dict, texto: str, traza: list[str]) -> str | None:
     """Respuesta al resumen («¿Es correcto?»): confirmar, corregir o None (si trae otra cosa, p. ej. más síntomas)."""
     normal = normalizar(texto).strip()
@@ -283,7 +291,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
     alarma = extractor.hay_alarma(extr)
 
     # (b) En DERIVACION o UBICACION: no se preguntan candidatos
-    if estado not in ("DERIVACION", "UBICACION") and extr.candidatos:
+    if estado not in ("DERIVACION", "UBICACION") and extr.candidatos and not _es_boton_correccion(s, texto):
         for c in sorted(extr.candidatos):
             if c not in s["presentes"] and c not in s["ausentes"] and c not in s.setdefault("candidatos", []):
                 s["candidatos"].append(c)
@@ -312,8 +320,8 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
     if estado == "UBICACION" and not con_sintomas and not alarma:
         return "buscar_centro" if seguros.pide_centro(texto) else "invalido"
 
-    # Resumen pendiente de confirmar: «Sí, es correcto» / «Corregir» (la alarma ya se atendió arriba: nunca se confirma)
-    if estado == "TRIAJE" and s["confirmando"] and not alarma:
+    # Resumen pendiente de confirmar: «Sí, es correcto» / «Corregir» (un candidato de alarma recién encolado se pregunta antes de confirmar)
+    if estado == "TRIAJE" and s["confirmando"] and not alarma and not s.get("candidatos"):
         simbolo = clasificar_confirmacion(s, texto, traza)
         if simbolo:
             return simbolo
