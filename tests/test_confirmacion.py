@@ -73,11 +73,15 @@ def test_el_limite_de_turnos_tambien_pasa_por_la_confirmacion():
     from app.main import MAX_TURNOS
     sesion = nueva()
     enviar(sesion, "tengo fiebre")
+    r = None
     for _ in range(MAX_TURNOS + 1):
-        enviar(sesion, "mmm")
-        if sesiones[sesion]["confirmando"]:
+        r = enviar(sesion, "mmm")
+        if sesiones[sesion]["confirmando"] or r["estado"] in ("DERIVACION", "UBICACION"):
             break
-    assert sesiones[sesion]["confirmando"]
+    assert sesiones[sesion]["confirmando"] or (r["estado"] == "UBICACION" and r["urgencia"] == "urgencia_alta")
+    if r["estado"] == "UBICACION":
+        assert any("precauci" in t.lower() for t in r["traza"])
+        assert "precauci" in r["mensaje"].lower()
 
 
 # ---------- excepción de seguridad: con alarma NO se confirma ----------

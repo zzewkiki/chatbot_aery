@@ -392,3 +392,14 @@ def test_datos_de_seguros():
     assert datos.seguros()["sin_seguro"]["instituciones"] == datos.seguros()["no_se"]["instituciones"] == ["MINSA", "GORE"]
     assert cfg["respaldo_instituciones"] == ["MINSA", "GORE"]
     assert all(e["institucion"] and e["revisar"] for e in datos.cargar("grafo")["establecimientos"].values())
+
+
+def test_llm_que_marca_ausente_no_suprime_candidato_de_alarma(monkeypatch):
+    from app.motor import extractor, extractor_llm
+    from app.schemas import Extraccion
+    stub = Extraccion(presentes=set(), ausentes={"dolor_pecho"})
+    monkeypatch.setattr(extractor_llm, "extraer", lambda texto: stub)
+    extr, fuente = extractor.extraer("mi pecho de pollo")
+    assert "dolor_pecho" in extr.candidatos
+    assert "dolor_pecho" not in extr.ausentes
+

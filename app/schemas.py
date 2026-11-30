@@ -12,10 +12,11 @@ class Extraccion(BaseModel):
     """Salida de cualquier extractor (LLM o palabras clave)."""
     presentes: set[str] = Field(default_factory=set)
     ausentes: set[str] = Field(default_factory=set)
+    candidatos: set[str] = Field(default_factory=set)       # palabras ambiguas que requieren confirmación
     alarma_incierta: bool = False
     correcciones: list[str] = Field(default_factory=list)   # ortografía corregida, para la traza
 
-    @field_validator("presentes", "ausentes")
+    @field_validator("presentes", "ausentes", "candidatos")
     @classmethod
     def solo_lista_cerrada(cls, v: set[str]) -> set[str]:
         desconocidos = v - ids_extraibles()
@@ -28,6 +29,7 @@ class Extraccion(BaseModel):
         # presentes ∩ ausentes = ∅  (un síntoma no puede ser p y ~p a la vez)
         if self.presentes & self.ausentes:
             raise ValueError("un síntoma no puede estar presente y ausente a la vez")
+        self.candidatos -= (self.presentes | self.ausentes)
         return self
 
 
