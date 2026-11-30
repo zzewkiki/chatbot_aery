@@ -81,7 +81,7 @@ def _unir(nombres: list[str]) -> str:
     return nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + " y " + nombres[-1]
 
 
-def explicacion(id_: str, presentes: set[str]) -> tuple[str, list[str]]:
+def explicacion(id_: str, presentes: set[str], vista: str = "tecnica") -> tuple[str, list[str]]:
     """Por qué se hace esa pregunta, con relaciones.py: los cuadros candidatos actuales que tienen ese literal en sus
     reglas. Devuelve (texto, ids de los cuadros nombrados)."""
     cuadros = relaciones.cuadros_de_pregunta(id_, presentes)
@@ -90,6 +90,11 @@ def explicacion(id_: str, presentes: set[str]) -> tuple[str, list[str]]:
     partes = []
     if id_ in ids_alarma():
         partes.append("Es una pregunta de seguridad: descarta un signo de alarma que necesita emergencias.")
+    if vista == "paciente":
+        if cuadros:
+            intro = f"Con {_unir(dicho)}, esta" if dicho else "Esta"
+            partes.append(f"{intro} respuesta ayuda a precisar qué tan urgente es tu caso.")
+        return " ".join(partes) or "Sirve para decidir qué tan urgente es tu caso.", []
     if nombres:
         verbo = "ayuda a distinguir entre" if len(nombres) > 1 else "ayuda a confirmar o descartar"
         intro = f"Con {_unir(dicho)}, esta" if dicho else "Esta"
