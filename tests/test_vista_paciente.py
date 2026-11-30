@@ -80,6 +80,9 @@ def validar_respuesta_paciente(r: dict):
         assert res.get("cuadro") is None, f"resultado.cuadro no es None: {res.get('cuadro')}"
         assert res.get("cie10") is None, f"resultado.cie10 no es None: {res.get('cie10')}"
         assert res.get("cuidados") == [], f"resultado.cuidados no está vacío: {res.get('cuidados')}"
+        for vs in res.get("volver_si", []):
+            found_vs = contiene_termino(vs)
+            assert not found_vs, f"volver_si contiene término {found_vs}: '{vs}'"
 
     found_msg = contiene_termino(r.get("mensaje", ""))
     assert not found_msg, f"mensaje contiene término {found_msg}: {r.get('mensaje')}"
@@ -94,6 +97,13 @@ def validar_respuesta_paciente(r: dict):
         f_tr = contiene_termino(linea)
         assert not f_tr, f"traza contiene término {f_tr}: '{linea}'"
 
+    if r.get("urgencia"):
+        lineas_urgencia = [l for l in r.get("traza", []) if l.startswith("Urgencia")]
+        assert len(lineas_urgencia) >= 1, f"No se encontró línea de traza que empiece con 'Urgencia' explicando el nivel: {r.get('traza')}"
+        for lu in lineas_urgencia:
+            f_lu = contiene_termino(lu)
+            assert not f_lu, f"línea de urgencia en traza contiene término {f_lu}: '{lu}'"
+
 
 def test_1_y_2_control_positivo_vista_tecnica():
     reglas = cargar("reglas")["reglas"]
@@ -106,26 +116,24 @@ def test_1_y_2_control_positivo_vista_tecnica():
         s = f"s_tec_{r['id']}"
         frase = frase_de_regla(r)
         resp = enviar_req(s, frase, vista="tecnica")
-
         for _ in range(30):
+            if any("Matriz síntoma-cuadro" in l for l in resp.get("traza", [])):
+                vio_matriz = True
             if sesiones.get(s, {}).get("confirmando"):
                 resp = enviar_req(s, "Sí, es correcto", vista="tecnica")
-
-            if resp.get("cuadros"):
-                for c in resp["cuadros"]:
-                    cuadros_encontrados.add(c)
-            for linea in resp.get("traza", []):
-                if "Matriz" in linea:
+                if any("Matriz síntoma-cuadro" in l for l in resp.get("traza", [])):
                     vio_matriz = True
-
-            if resp.get("estado") == "DERIVACION":
                 break
-            if not resp.get("opciones"):
+            pend = sesiones.get(s, {}).get("pendiente")
+            if pend is None:
                 break
-            resp = enviar_req(s, resp["opciones"][0]["valor"], vista="tecnica")
+            resp = enviar_req(s, "no", vista="tecnica")
 
-    assert len(cuadros_encontrados) >= 5, f"Solo se encontraron {len(cuadros_encontrados)} cuadros en vista tecnica"
-    assert vio_matriz, "No se encontró 'Matriz' en la traza de vista técnica"
+        for c in resp.get("cuadros", []):
+            cuadros_encontrados.add(c)
+
+    assert len(cuadros_encontrados) >= 5, f"Solo se alcanzaron {len(cuadros_encontrados)} cuadros: {cuadros_encontrados}"
+    assert vio_matriz, "No se encontró ninguna línea de traza con 'Matriz síntoma-cuadro'"
 
 
 def test_3_vista_paciente_sin_enfermedades():
@@ -142,12 +150,11 @@ def test_3_vista_paciente_sin_enfermedades():
             if sesiones.get(s, {}).get("confirmando"):
                 resp = enviar_req(s, "Sí, es correcto", vista="paciente")
                 validar_respuesta_paciente(resp)
-
-            if resp.get("estado") == "DERIVACION":
                 break
-            if not resp.get("opciones"):
+            pend = sesiones.get(s, {}).get("pendiente")
+            if pend is None:
                 break
-            resp = enviar_req(s, resp["opciones"][0]["valor"], vista="paciente")
+            resp = enviar_req(s, "no", vista="paciente")
             validar_respuesta_paciente(resp)
 
 
@@ -166,36 +173,35 @@ def test_4_vista_paciente_con_por_que():
             if sesiones.get(s, {}).get("confirmando"):
                 resp = enviar_req(s, "Sí, es correcto", vista="paciente")
                 validar_respuesta_paciente(resp)
-
-            if resp.get("estado") == "DERIVACION":
                 break
-
-            opciones = resp.get("opciones", [])
-            if not opciones:
+            pend = sesiones.get(s, {}).get("pendiente")
+            if pend is None:
                 break
-
-            pq_opt = next((o for o in opciones if "¿Por qué" in o.get("etiqueta", "") or "¿Por qué" in o.get("valor", "")), None)
-            if pq_opt and not pregunto_por_que:
-                resp_pq = enviar_req(s, pq_opt["valor"], vista="paciente")
-                validar_respuesta_paciente(resp_pq)
+            if not pregunto_por_que:
+                r_pq = enviar_req(s, "¿Por qué?", vista="paciente")
+                validar_respuesta_paciente(r_pq)
                 pregunto_por_que = True
-
-            resp = enviar_req(s, opciones[0]["valor"], vista="paciente")
+            resp = enviar_req(s, "no", vista="paciente")
             validar_respuesta_paciente(resp)
 
 
 def test_5_vista_por_defecto_y_validacion():
-    s = "s_default_vista"
-    r = enviar_req(s, "tengo fiebre")
-    validar_respuesta_paciente(r)
+    # Sin el campo vista se comporta como paciente
+    s1 = "s_def_1"
+    r1 = enviar_req(s1, "fiebre, tos, dolor muscular")
+    validar_respuesta_paciente(r1)
 
-    r_inv = cliente.post("/api/chat", json={"sesion": "s_inv", "mensaje": "hola", "vista": "invalida"})
-    assert r_inv.status_code == 422
+    # vista='otra' devuelve 422
+    peticiones.clear()
+    r_bad = cliente.post("/api/chat", json={"sesion": "s_bad", "mensaje": "hola", "vista": "otra"})
+    assert r_bad.status_code == 422
 
 
 def test_6_niveles_no_contienen_terminos():
     niveles = cargar("niveles")["niveles"]
-    for nivel, info in niveles.items():
-        assert not contiene_termino(nivel), f"Nivel {nivel} contiene término"
-        assert not contiene_termino(info.get("nombre", "")), f"Nombre de nivel {nivel} contiene término"
-        assert not contiene_termino(info.get("accion", "")), f"Acción de nivel {nivel} contiene término"
+    for nid, n in niveles.items():
+        for campo in ("accion", "cuando"):
+            val = n.get(campo, "")
+            found = contiene_termino(val)
+            assert not found, f"Nivel {nid} {campo} contiene término {found}: '{val}'"
+
