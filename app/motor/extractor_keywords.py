@@ -32,7 +32,7 @@ def _frases() -> list[tuple[list[str], str]]:
     return sorted(frases, key=lambda f: -len(f[0]))
 
 
-SOLO_EXACTAS = {"si", "sip", "claro", "obvio", "aja", "aaja", "correcto", "nop"}   # respuestas sí/no: tampoco se corrigen
+SOLO_EXACTAS = {"si", "sip", "claro", "obvio", "aja", "correcto", "nop"}   # respuestas sí/no: tampoco se corrigen
 
 # Palabras ambiguas de una sola palabra:
 # - AMBIGUAS_ALARMA: en texto libre generan síntoma CANDIDATO (se confirma con pregunta). En mensaje de una palabra cuentan directo.
@@ -160,11 +160,11 @@ def es_si(texto: str) -> bool | None:
     t = normal.split()
     if not t:
         return None
-    # Frases de duda que empiezan con "no" (p. ej. "no sé", "no estoy seguro") no son un "no"
+    # Frases de duda que empiezan con "no" (p. ej. "no sé", "no estoy seguro") cuentan como duda solo si son el mensaje completo
     dudas = {"no se", "no estoy seguro", "no estoy segura", "no sabria", "no lo se"}
-    if any(normal == d or normal.startswith(d + " ") for d in dudas):
+    if normal in dudas:
         return None
-    if t[0] in {"si", "sip", "claro", "obvio", "aja", "aaja", "correcto"}:
+    if t[0] in {"si", "sip", "claro", "obvio", "aja", "correcto"}:
         return True
     if t[0] in {"no", "nop", "nada", "tampoco"}:
         return False
