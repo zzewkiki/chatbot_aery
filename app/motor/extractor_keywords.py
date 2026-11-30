@@ -86,14 +86,23 @@ def corregir_ortografia(tokens: list[str]) -> tuple[list[str], list[str]]:
     return resultado, traza
 
 
+@lru_cache
+def etiquetas_aclaracion() -> frozenset[str]:
+    """Etiquetas exactas de los botones de aclaración y atajos (para tratarlas como selección directa)."""
+    from app.motor import dialogo
+    etiquetas = set(dialogo.DONDE) | set(dialogo.ATAJOS) | set(dialogo.QUE)
+    return frozenset(normalizar(e).strip() for e in etiquetas)
+
+
 def extraer(texto: str) -> Extraccion:
     cfg = lexico()
     negadores, cortes = set(cfg["negadores"]), set(cfg["cortes"])
     dudas = [d.split() for d in cfg["dudas"]]
-    tokens, correcciones = corregir_ortografia(normalizar(texto).split())
+    normal = normalizar(texto).strip()
+    tokens, correcciones = corregir_ortografia(normal.split())
     frases = _frases()
-    # Un mensaje de una palabra o un botón con opciones separadas por barra (p. ej. "Cuerpo/músculos")
-    es_palabra_sola = len(tokens) == 1 or (len(tokens) == 2 and "/" in texto)
+    # Una sola palabra o una etiqueta exacta de botón (p. ej. "Cuerpo/músculos")
+    es_palabra_sola = len(tokens) == 1 or normal in etiquetas_aclaracion()
 
     estado = "AFIRMA"
     presentes, ausentes, candidatos = set(), set(), set()
