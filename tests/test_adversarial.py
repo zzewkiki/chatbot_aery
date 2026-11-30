@@ -109,7 +109,7 @@ def test_entradas_raras_no_rompen(texto):
 
 
 def test_mensaje_demasiado_largo():
-    r = cliente.post("/api/chat", json={"sesion": "largo", "mensaje": "a" * 5000})
+    r = cliente.post("/api/chat", json={"sesion": "largo", "mensaje": "a" * 5000, "vista": "tecnica"})
     assert r.status_code == 422 and "mensaje" in r.json()
 
 
@@ -162,7 +162,7 @@ def test_t4_ruta_con_linea_y_sin_enlace_de_indicaciones():
 
 # ---------- T8: ubicación actual del usuario ----------
 def chat_ubicacion(mensaje="me duele el pecho", **extra):
-    return cliente.post("/api/chat", json={"sesion": nueva(), "mensaje": mensaje, **extra})
+    return cliente.post("/api/chat", json={"sesion": nueva(), "mensaje": mensaje, "vista": "tecnica", **extra})
 
 
 def test_haversine_propio():
@@ -228,7 +228,7 @@ def test_ubicacion_no_se_guarda_ni_se_loguea(caplog):
     emergencia(sesion)
     with caplog.at_level("DEBUG"):
         r = enviar(sesion, "", punto=LINCE)
-        cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "hola", "lat": 99.12345, "lng": -77.0})
+        cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "hola", "lat": 99.12345, "lng": -77.0, "vista": "tecnica"})
     assert r["ruta"] is not None
     memoria = repr(sesiones[sesion])
     assert "lat" not in sesiones[sesion] and "lng" not in sesiones[sesion]

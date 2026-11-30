@@ -313,7 +313,7 @@ def test_el_selector_de_distrito_ya_no_existe():
     assert cliente.get("/api/distritos").status_code == 404
     sesion = nueva()
     emergencia(sesion)
-    r = cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "", "distrito": "lince"}).json()
+    r = cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "", "distrito": "lince", "vista": "tecnica"}).json()
     assert r["ruta"] is None                    # un 'distrito' enviado por un cliente viejo se ignora: no hay origen
 
 

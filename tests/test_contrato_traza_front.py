@@ -38,7 +38,7 @@ MENSAJES_PRUEBA = [
 def test_contrato_extractor_front(msg):
     regex = obtener_regex_front()
     client = TestClient(app)
-    r = client.post("/api/chat", json={"sesion": "s_front_" + msg[:10], "mensaje": msg}).json()
+    r = client.post("/api/chat", json={"sesion": "s_front_" + msg[:10], "mensaje": msg, "vista": "tecnica"}).json()
 
     lineas_extractor = [l for l in r.get("traza", []) if l.startswith("Extractor")]
     assert len(lineas_extractor) == 1, f"Se esperaba 1 línea de Extractor, obtenidas: {lineas_extractor}"

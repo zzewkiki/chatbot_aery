@@ -275,7 +275,7 @@ def test_la_coordenada_antigua_del_casimiro_no_cumplia():
 @pytest.mark.parametrize("extra", [{"lat": 200, "lng": -77.0}, {"lat": -12.0, "lng": 181}, {"lat": -91, "lng": 0},
                                    {"lat": "abc", "lng": "xyz"}, {"lat": None, "lng": -77.0}, {"lat": -12.0}])
 def test_coordenadas_invalidas_error_controlado(extra):
-    r = cliente.post("/api/chat", json={"sesion": nueva(), "mensaje": "me duele el pecho", **extra})
+    r = cliente.post("/api/chat", json={"sesion": nueva(), "mensaje": "me duele el pecho", "vista": "tecnica", **extra})
     assert r.status_code == 422 and r.json()["estado"] == "ERROR" and r.json()["codigo"] == "ubicacion_invalida"
     assert "Traceback" not in r.text
 

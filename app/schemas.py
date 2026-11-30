@@ -42,6 +42,7 @@ class ChatRequest(BaseModel):
     lng: float | None = Field(default=None, ge=-180, le=180)
     # El usuario no compartió su ubicación (negó el permiso o falló): se recomienda sin ruta.
     ubicacion_denegada: bool = False
+    vista: Literal["paciente", "tecnica"] = "paciente"
 
     @field_validator("lat", "lng")
     @classmethod

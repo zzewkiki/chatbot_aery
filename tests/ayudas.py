@@ -20,10 +20,10 @@ def nueva() -> str:
     return uuid.uuid4().hex
 
 
-def enviar(sesion: str, mensaje: str = "", punto=None, **extra) -> dict:
+def enviar(sesion: str, mensaje: str = "", punto=None, vista: str = "tecnica", **extra) -> dict:
     """Una petición al chat. `punto` = (lat, lng) de la ubicación compartida en ESTA petición."""
     peticiones.clear()        # una prueba hace varias peticiones: se vacía el limitador
-    cuerpo = {"sesion": sesion, "mensaje": mensaje, **extra}
+    cuerpo = {"sesion": sesion, "mensaje": mensaje, "vista": vista, **extra}
     if punto is not None:
         cuerpo["lat"], cuerpo["lng"] = punto
     r = cliente.post("/api/chat", json=cuerpo)
