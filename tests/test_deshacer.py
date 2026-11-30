@@ -1,7 +1,7 @@
 """Deshacer («Me equivoqué»): pila de estados de la sesión (Mealy extendida con memoria)."""
 import pytest
 
-from app.main import MAX_PILA, sesiones
+from app.main import MAX_PILA, apilar, sesiones
 from app.motor import dialogo, fsm
 from tests.ayudas import UNMSM, enviar, etiquetas, nueva, respuesta_a, tiene_accion
 
@@ -180,11 +180,11 @@ def test_deshacer_la_confirmacion_de_corregir_vuelve_a_la_lista_de_quitar():
 # ---------- la pila ----------
 def test_la_pila_tiene_un_maximo_de_20():
     assert MAX_PILA == 20
-    sesion = nueva()
-    enviar(sesion, "tengo fiebre")
-    for _ in range(30):                                       # 30 respuestas inválidas: cada una apila
-        enviar(sesion, "mmm")
-    assert len(sesiones[sesion]["pila"]) == MAX_PILA
+    s = {"pila": [], "turnos": 0}
+    for i in range(30):
+        s["turnos"] = i
+        apilar(s)
+    assert len(s["pila"]) == MAX_PILA
 
 
 def test_se_puede_deshacer_hasta_20_pasos_y_ni_uno_mas():
