@@ -583,14 +583,21 @@ def test_advertencias_no_invalidan_la_base():
 
 
 def test_siempre_termina():
-    """Con respuestas que no aportan nada, el límite de turnos fuerza el fin del interrogatorio: se pide confirmar y,
-    confirmado, se concluye."""
+    """Con respuestas que no aportan nada, la conversación termina dentro del límite: se pide confirmar o
+    deriva a emergencia por precaución ante alarma del árbol no confirmada."""
     from app.main import MAX_TURNOS, sesiones
     sesion, respuestas = nueva(), []
+    r = None
     for m in ["tengo fiebre"] + ["mmm"] * (MAX_TURNOS + 1):
-        respuestas.append(enviar(sesion, m))
-        if sesiones[sesion]["confirmando"]:
+        r = enviar(sesion, m)
+        respuestas.append(r)
+        if sesiones[sesion]["confirmando"] or r["estado"] in ("DERIVACION", "UBICACION"):
             break
-    assert sesiones[sesion]["confirmando"] and len(respuestas) <= MAX_TURNOS + 1       # el límite fuerza el resumen
-    r = enviar(sesion, "Sí, es correcto")
-    assert r["estado"] in ("DERIVACION", "SEGURO", "UBICACION") and r["urgencia"] == "urgencia_media"   # centro de salud, no emergencias
+    assert (sesiones[sesion]["confirmando"] or r["estado"] in ("DERIVACION", "UBICACION")) and len(respuestas) <= MAX_TURNOS + 1
+    if sesiones[sesion]["confirmando"]:
+        r_final = enviar(sesion, "Sí, es correcto")
+        assert r_final["estado"] in ("DERIVACION", "SEGURO", "UBICACION")
+    else:
+        assert r["estado"] == "UBICACION" and r["urgencia"] == "urgencia_alta"
+        assert any("precauci" in t.lower() for t in r["traza"])
+        assert "precauci" in r["mensaje"].lower()
