@@ -12,7 +12,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.datos import cargar, ids_alarma, lexico, niveles, nombre, pregunta, preguntas_especiales, sintomas
+from app.datos import (cargar, ids_alarma, lexico, literales_edad, niveles, nombre, pregunta,
+                       preguntas_especiales, sintomas)
 from app.datos import zona as datos_zona
 from app.motor import (arbol, dialogo, edad, extractor, fichas, fsm, grafo, inferencia, medidas, preguntas, red_vial,
                        relaciones, ruteo, seguros, verificacion, vista)
@@ -561,7 +562,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         motivo = ("Por precaución, al no poder descartar este síntoma de alarma, te recomendamos acudir de inmediato a emergencias."
                   if s.pop("candidato_precaucion", False) else "Signo de alarma detectado.")
         return derivar(s, "urgencia_alta", traza, cuadros=inferencia.cuadros(hechos), hechos=hechos,
-                       motivo=motivo, vista=req.vista)
+                       motivo=motivo, modo=req.vista)
 
     # Consulta de un establecimiento: seguro → ubicación → ruta
     if salida in ("pedir_seguro", "pedir_ubicacion") and anterior not in ("SEGURO", "UBICACION"):
@@ -616,7 +617,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         urg = inferencia.urgencia(hechos)
         if urg is None:
             traza.append("Sin conclusión: derivación segura por defecto (centro de salud)")
-        return derivar(s, urg or "urgencia_media", traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, vista=req.vista)
+        return derivar(s, urg or "urgencia_media", traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, modo=req.vista)
 
     # 3. Motor lógico + matriz como filtro previo
     s["confirmando"], s["correccion_modo"] = False, None
@@ -647,7 +648,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         paso(s, "conclusion", traza, "urgencia alta: no se pide confirmación")
         motivo = ("Por precaución, al no poder descartar este síntoma de alarma, te recomendamos acudir de inmediato a emergencias."
                   if s.pop("candidato_precaucion", False) else "")
-        return derivar(s, urg, traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, motivo=motivo, vista=req.vista)
+        return derivar(s, urg, traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, motivo=motivo, modo=req.vista)
 
     if s.get("candidatos"):
         prox = s["candidatos"][0]
@@ -713,7 +714,7 @@ def texto_pedir_ubicacion(s: dict) -> str:
     return f"Comparte tu ubicación para indicarte {que}. {PRIVACIDAD_UBICACION}"
 
 
-def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, vista: str = "paciente") -> ChatResponse:
+def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, modo: str = "tecnica") -> ChatResponse:
     """Muestra la conclusión y encadena el siguiente paso según la urgencia:
     alta → ubicación (sin preguntar el seguro, Ley 27604); media → seguro; baja → ofrecer un centro."""
     nivel = niveles()[urg]   # data/niveles.json: acción, momento y categorías de establecimiento
@@ -724,16 +725,18 @@ def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, vista: str = "p
     hechos = hechos or set()
     if cuadros:
         traza.append("Cuadros: " + ", ".join(fichas.etiqueta(c, hechos) for c in cuadros))
-    if vista == "paciente":
+    if modo == "paciente":
         resultado = Resultado(urgencia=urg, volver_si=fichas.datos_resultado(cuadros, hechos)["volver_si"])
         frase_cuadro = ""
         cuadros_resp = []
         n_txt = {"urgencia_alta": "alta", "urgencia_media": "media", "urgencia_baja": "baja"}.get(urg, urg)
         s_pres = [nombre(sid) for sid in sorted(hechos) if sid in sintomas()]
-        if s_pres:
-            traza.append(f"Urgencia {n_txt} por: {', '.join(s_pres)}")
-        else:
-            traza.append(f"Urgencia {n_txt}: no se confirmó ningún síntoma específico")
+        base = f"Urgencia {n_txt} por: {', '.join(s_pres)}" if s_pres else f"Urgencia {n_txt}: no se confirmó ningún síntoma específico"
+        edades_en_hechos = hechos & literales_edad()
+        if edades_en_hechos and s.get("grupo"):
+            etq = edad.etiqueta(s["grupo"]).lower()
+            base += f"; edad: {etq}"
+        traza.append(base)
     else:
         resultado = Resultado(urgencia=urg, **fichas.datos_resultado(cuadros, hechos))
         frase_cuadro = fichas.frase_cuadros(cuadros, hechos)

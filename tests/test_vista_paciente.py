@@ -205,3 +205,65 @@ def test_6_niveles_no_contienen_terminos():
             found = contiene_termino(val)
             assert not found, f"Nivel {nid} {campo} contiene término {found}: '{val}'"
 
+
+def test_7_razon_urgencia_incluye_edad_cuando_determina_riesgo():
+    # Caso 1: Gastroenteritis con bebé (<6 meses) en vista paciente
+    # Inicialmente diarrea y vómitos
+    s_bebe = "s_bebe_gastro"
+    r = enviar_req(s_bebe, "tengo diarrea líquida y vómitos", vista="paciente")
+    validar_respuesta_paciente(r)
+
+    # Responder al triaje hasta llegar a la pregunta de grupo de edad y elegir bebé
+    for _ in range(20):
+        if r.get("estado") in ("DERIVACION", "SEGURO", "UBICACION") and r.get("resultado") is not None:
+            break
+        opts = [o.get("etiqueta") for o in r.get("opciones", [])]
+        if "Sí, es correcto" in opts:
+            r = enviar_req(s_bebe, "Sí, es correcto", vista="paciente")
+        elif "Bebé (menos de 6 meses)" in opts:
+            r = enviar_req(s_bebe, "Bebé (menos de 6 meses)", vista="paciente")
+        elif "No" in opts:
+            r = enviar_req(s_bebe, "no", vista="paciente")
+        elif r.get("opciones"):
+            r = enviar_req(s_bebe, r["opciones"][0]["valor"], vista="paciente")
+        else:
+            break
+        validar_respuesta_paciente(r)
+
+    assert r.get("urgencia") == "urgencia_media"
+    lineas_urg = [l for l in r.get("traza", []) if l.startswith("Urgencia")]
+    assert len(lineas_urg) >= 1
+    lu = lineas_urg[0]
+    assert "edad" in lu.lower(), f"La línea de urgencia no contiene la palabra 'edad': '{lu}'"
+    assert not contiene_termino(lu), f"La línea contiene términos de enfermedad: '{lu}'"
+
+    # Caso 2: Adulto de 5 a 59 años con los mismos síntomas
+    # No tiene literales de edad en hechos que determinen riesgo, por lo que no contiene "edad"
+    s_adulto = "s_adulto_gastro"
+    r2 = enviar_req(s_adulto, "tengo diarrea líquida y vómitos", vista="paciente")
+    validar_respuesta_paciente(r2)
+
+    for _ in range(20):
+        if r2.get("estado") in ("DERIVACION", "SEGURO", "UBICACION") and r2.get("resultado") is not None:
+            break
+        opts = [o.get("etiqueta") for o in r2.get("opciones", [])]
+        if "Sí, es correcto" in opts:
+            r2 = enviar_req(s_adulto, "Sí, es correcto", vista="paciente")
+        elif "Persona de 5 a 59 años" in opts:
+            r2 = enviar_req(s_adulto, "Persona de 5 a 59 años", vista="paciente")
+        elif "No" in opts:
+            r2 = enviar_req(s_adulto, "no", vista="paciente")
+        elif r2.get("opciones"):
+            r2 = enviar_req(s_adulto, r2["opciones"][0]["valor"], vista="paciente")
+        else:
+            break
+        validar_respuesta_paciente(r2)
+
+    assert r2.get("urgencia") == "urgencia_baja"
+    lineas_urg2 = [l for l in r2.get("traza", []) if l.startswith("Urgencia")]
+    assert len(lineas_urg2) >= 1
+    lu2 = lineas_urg2[0]
+    assert "edad" not in lu2.lower(), f"La línea de urgencia para adulto no debería contener 'edad': '{lu2}'"
+    assert not contiene_termino(lu2), f"La línea contiene términos de enfermedad: '{lu2}'"
+
+
