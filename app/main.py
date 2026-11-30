@@ -453,7 +453,11 @@ def explicar(s: dict, traza: list[str]) -> ChatResponse:
 
 def apilar(s: dict) -> None:
     """Guarda una copia del estado de la sesión ANTES de procesar la respuesta (la pila no se copia a sí misma)."""
-    s["pila"].append(copy.deepcopy({k: v for k, v in s.items() if k != "pila"}))
+    copia = copy.deepcopy({k: v for k, v in s.items() if k != "pila"})
+    # si el mensaje anterior no cambió nada, esta copia sería idéntica y gastaría una pulsación de «Me equivoqué»
+    if s["pila"] and s["pila"][-1] == copia:
+        return
+    s["pila"].append(copia)
     if len(s["pila"]) > MAX_PILA:
         s["pila"].pop(0)
 

@@ -150,11 +150,11 @@ function formatearPaso(linea) {
             el("div", { className: "paso-texto", text: `${de} → ${a} al recibir «${sinGuiones(simbolo)}», acción: ${sinGuiones(salida)}` }),
             nota ? el("div", { className: "paso-expl", text: nota }) : null];
   }
-  m = linea.match(/^Extractor \((.+?)\): presentes=\[(.*?)\] ausentes=\[(.*?)\]$/);
+  m = linea.match(/^Extractor \((.+?)\): presentes=\[(.*?)\] ausentes=\[(.*?)\](?: candidatos=\[(.*?)\])?$/);
   if (m) {
     const lista = (t) => t.replace(/'/g, "").split(", ").filter(Boolean).map(sinGuiones).join(", ") || "ninguno";
     return [el("span", { className: "etq extractor", text: "Lo que entendí" }),
-            el("div", { className: "paso-texto", text: `Síntomas presentes: ${lista(m[2])}. Ausentes: ${lista(m[3])}.` })];
+            el("div", { className: "paso-texto", text: `En este mensaje: presentes: ${lista(m[2])}. Ausentes: ${lista(m[3])}.` + (m[4] ? ` Posible alarma por confirmar: ${lista(m[4])}.` : "") + ` (extractor: ${m[1]})` })];
   }
   const tipo = /^(Origen|Dijkstra|Ubicación|La calle|No hay camino)/.test(linea) ? ["ruta", "Ruta"]
              : /^Corregí/.test(linea) ? ["ortografia", "Ortografía"]
