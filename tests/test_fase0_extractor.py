@@ -140,11 +140,11 @@ def test_terminacion_con_20_respuestas_sin_sentido_a_candidato():
     sesion = nueva()
     cliente = TestClient(app)
     # Empieza con un candidato de alarma
-    cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "algo en el pecho"})
+    cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "algo en el pecho", "vista": "tecnica"})
     # Respuestas sin sentido consecutivas
     respuestas = []
     for _ in range(25):
-        r = cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "bla bla bla xyz"})
+        r = cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "bla bla bla xyz", "vista": "tecnica"})
         respuestas.append(r)
         if sesiones[sesion]["estado"] in ("DERIVACION", "UBICACION") or sesiones[sesion]["confirmando"]:
             break
@@ -157,10 +157,10 @@ def test_terminacion_con_20_respuestas_sin_sentido_a_pregunta_normal():
     sesion = nueva()
     cliente = TestClient(app)
     # Triaje normal
-    cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "tengo fiebre"})
+    cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "tengo fiebre", "vista": "tecnica"})
     respuestas = []
     for _ in range(25):
-        r = cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "no sé"})
+        r = cliente.post("/api/chat", json={"sesion": sesion, "mensaje": "no sé", "vista": "tecnica"})
         respuestas.append(r)
         if sesiones[sesion]["confirmando"] or sesiones[sesion]["estado"] in ("DERIVACION", "UBICACION"):
             break
