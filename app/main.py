@@ -401,7 +401,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
         return "alarma"
     if contestada:
         return "respuesta"
-    if con_sintomas or con_edad or con_medidas or (s.get("candidatos") and not es_candidato_actual):
+    if con_sintomas or con_edad or con_medidas or (estado not in ("DERIVACION", "UBICACION") and s.get("candidatos") and not es_candidato_actual):
         s["aclaracion"] = None
         return "sintomas"
 
