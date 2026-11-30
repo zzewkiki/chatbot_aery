@@ -58,7 +58,7 @@ def nueva_sesion(seguro: str | None = None) -> dict:
     return {"estado": fsm.Q0, "presentes": set(), "ausentes": set(), "pendiente": None, "turnos": 0,
             "candidatos": [],        # candidatos de alarma pendientes de confirmación
             "candidato_alarma": None,  # candidato de alarma que se está preguntando actualmente
-            "candidato_intentos": 0,   # intentos de respuesta a la pregunta del candidato de alarma
+            "candidato_intentos": {},  # intentos de respuesta ambigua por cada síntoma candidato: {sid: int}
             "seguro": seguro, "seguro_intentos": 0,
             "nivel": None,       # urgencia de la última conclusión
             "centro": None,      # {"nivel": ...} mientras se busca un establecimiento (sin coordenadas)
@@ -349,24 +349,25 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
             if s.get("candidatos") and s["candidatos"][0] == pendiente:
                 s["candidatos"].pop(0)
             s["candidato_alarma"] = None
-            s["candidato_intentos"] = 0
+            s.setdefault("candidato_intentos", {})[pendiente] = 0
         elif es_candidato_actual:
             # Respuesta ambigua a candidato de alarma ("no sé", "más o menos", "aajá"):
-            s["candidato_intentos"] = s.get("candidato_intentos", 0) + 1
-            if s["candidato_intentos"] >= 2:
+            intentos = s.setdefault("candidato_intentos", {}).get(pendiente, 0) + 1
+            s["candidato_intentos"][pendiente] = intentos
+            if intentos >= 2:
                 # Tras la 2ª respuesta ambigua, se trata como PRESENTE por precaución (deriva a emergencia)
                 s["presentes"].add(pendiente)
                 s["candidato_precaucion"] = True
-                traza.append(f"Por precaución se asume presencia del síntoma de alarma '{pendiente}' tras {s['candidato_intentos']} respuestas ambiguas")
+                traza.append(f"Por precaución se asume presencia del síntoma de alarma '{pendiente}' tras {intentos} respuestas ambiguas")
                 contestada = True
                 alarma_respuesta = True
                 if s.get("candidatos") and s["candidatos"][0] == pendiente:
                     s["candidatos"].pop(0)
                 s["candidato_alarma"] = None
-                s["candidato_intentos"] = 0
+                s["candidato_intentos"][pendiente] = 0
             else:
                 # NUNCA marcar ausente por algo que no sea un "no" claro. Se mantiene para repetir la pregunta.
-                traza.append(f"Respuesta ambigua a '{pendiente}': se repetirá la pregunta sin marcar ausente (intento 1/2)")
+                traza.append(f"Respuesta ambigua a '{pendiente}': se repetirá la pregunta sin marcar ausente (intento {intentos}/2)")
                 contestada = False
     if contestada:
         s["pendiente"] = None
@@ -597,9 +598,6 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
                   if s.pop("candidato_precaucion", False) else "")
         return derivar(s, urg, traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, motivo=motivo)
 
-    if s["turnos"] >= MAX_TURNOS:                     # fin del interrogatorio por límite de turnos
-        return pedir_confirmacion(s, traza, prefijo_extra + ("Perdona, no te entendí. " if salida == "repetir" else ""))
-
     if s.get("candidatos"):
         prox = s["candidatos"][0]
         s["pendiente"] = prox
@@ -610,7 +608,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         return ChatResponse(estado=s["estado"], mensaje=prefijo + texto_pregunta, traza=traza, opciones=opciones)
 
     prox = arbol.siguiente_pregunta(s["presentes"], ausentes_arbol(s))
-    if prox is None:                                  # fin del interrogatorio: antes de concluir, se confirma
+    if prox is None or s["turnos"] >= MAX_TURNOS:     # fin del interrogatorio: antes de concluir, se confirma
         return pedir_confirmacion(s, traza, prefijo_extra + ("Perdona, no te entendí. " if salida == "repetir" else ""))
 
     s["pendiente"] = prox
