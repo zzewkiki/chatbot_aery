@@ -92,7 +92,8 @@ def extraer(texto: str) -> Extraccion:
     dudas = [d.split() for d in cfg["dudas"]]
     tokens, correcciones = corregir_ortografia(normalizar(texto).split())
     frases = _frases()
-    es_palabra_sola = len(tokens) == 1
+    # Un mensaje de una palabra o un botón con opciones separadas por barra (p. ej. "Cuerpo/músculos")
+    es_palabra_sola = len(tokens) == 1 or (len(tokens) == 2 and "/" in texto)
 
     estado = "AFIRMA"
     presentes, ausentes, candidatos = set(), set(), set()

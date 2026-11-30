@@ -7,7 +7,7 @@
     "congestion_nasal":    {"alarma": false, "pregunta": "¿Tienes la nariz tapada o con moco?", "claves": ["nariz tapada", "congestion", "moco", "mocos", "congestionado", "congestionada"]},
     "estornudos":          {"alarma": false, "pregunta": "¿Estornudas seguido?", "claves": ["estornudo", "estornudos", "estornudando"]},
     "dolor_cabeza":        {"alarma": false, "pregunta": "¿Te duele la cabeza?", "claves": ["dolor de cabeza", "cabeza", "me duele la cabeza", "dolor fuerte de cabeza", "migrana", "jaqueca"]},
-    "dolor_muscular":      {"alarma": false, "pregunta": "¿Te duele el cuerpo o los músculos?", "claves": ["dolor muscular", "dolor de cuerpo", "me duele el cuerpo", "musculos", "me duelen los musculos", "cuerpo cortado", "cuerpo musculos"]},
+    "dolor_muscular":      {"alarma": false, "pregunta": "¿Te duele el cuerpo o los músculos?", "claves": ["dolor muscular", "dolor de cuerpo", "me duele el cuerpo", "musculos", "me duelen los musculos", "cuerpo cortado"]},
     "dolor_ojos":          {"alarma": false, "pregunta": "¿Te duele detrás de los ojos?", "claves": ["dolor de ojos", "me duelen los ojos", "detras de los ojos", "ojos"]},
     "sarpullido":          {"alarma": false, "pregunta": "¿Te han salido manchas o ronchas en la piel?", "claves": ["sarpullido", "ronchas", "manchas en la piel", "erupcion"]},
     "cansancio":           {"alarma": false, "pregunta": "¿Te sientes muy cansado?", "claves": ["cansancio", "cansado", "cansada", "fatiga", "sin fuerzas"]},
