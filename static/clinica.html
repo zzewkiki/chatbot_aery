@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F3D5E">
+  <title>æna clínica</title>
+  <link rel="icon" href="/static/img/aena-simbolo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/clinica.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <div class="franja">
+    <div class="ancho franja-in">
+      <p>Emergencias: <a href="tel:106">SAMU 106</a></p>
+      <p>Central de citas: (01) 000 0000</p>
+    </div>
+  </div>
+
+  <header class="cabecera">
+    <div class="ancho cabecera-in">
+      <a href="#" class="marca" aria-label="æna clínica, inicio">
+        <img src="/static/img/aena-logo.svg" alt="æna clínica" width="150" height="43">
+      </a>
+      <nav aria-label="Principal">
+        <ul class="menu">
+          <li><a href="#especialidades">Especialidades</a></li>
+          <li><a href="#sedes">Sedes</a></li>
+          <li><a href="#seguros">Seguros</a></li>
+          <li><a href="#">Resultados</a></li>
+        </ul>
+      </nav>
+      <a href="#" class="boton boton-claro cabecera-cita">Reservar cita</a>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="portada">
+      <div class="ancho portada-in">
+        <div class="portada-texto">
+          <h1>¿Te sientes mal y no sabes qué hacer?</h1>
+          <p class="entrada">Cuéntale tus síntomas a æry. Te hace preguntas cortas, te dice qué tan urgente es y te muestra la ruta al centro de salud más cercano según tu seguro.</p>
+          <div class="acciones">
+            <button type="button" class="boton boton-fuerte" data-abrir-chat>Hablar con æry</button>
+            <a href="#sedes" class="boton boton-claro">Ver sedes</a>
+          </div>
+          <p class="nota">Es orientación, no un diagnóstico. Si es una emergencia, llama al SAMU 106.</p>
+        </div>
+
+        <div class="portada-visual">
+          <div class="foto-marco">
+            <img src="/static/img/portada.webp" alt="Mujer abrigada con una manta consulta su celular en casa" width="1264" height="848">
+          </div>
+          <figure class="chat-ejemplo" aria-label="Ejemplo de conversación con æry">
+            <div class="chat-cab"><img src="/static/img/aery-palabra-blanco.svg" alt="æry" width="44" height="19"><span>Ejemplo</span></div>
+            <p class="msj bot">¿Te cuesta respirar o te falta el aire?</p>
+            <p class="msj yo">No</p>
+            <p class="msj bot">¿Tienes fiebre o calentura?</p>
+            <p class="msj yo">Hace 3 días tuve</p>
+            <div class="resultado"><span class="nivel">Urgencia baja</span><p>Puedes cuidarte en casa vigilando los signos de alarma.</p></div>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="asistente" aria-labelledby="aery-titulo">
+      <div class="ancho">
+        <div class="asistente-cab">
+          <img src="/static/img/aery-palabra-blanco.svg" alt="æry" width="143" height="60">
+          <div>
+            <h2 id="aery-titulo">El asistente que explica cada recomendación</h2>
+            <p>Te hace preguntas cortas, revisa los signos de alarma y te muestra por qué llegó a cada conclusión. No guarda tus datos.</p>
+          </div>
+          <button type="button" class="boton boton-menta" data-abrir-chat>Hablar con æry</button>
+        </div>
+        <ol class="pasos">
+          <li><strong>Cuéntale qué sientes</strong><span>Escríbelo con tus palabras o elige un síntoma.</span></li>
+          <li><strong>Responde preguntas cortas</strong><span>Primero revisa los signos de alarma. Ante una emergencia, te lo dice de inmediato.</span></li>
+          <li><strong>Recibe tu orientación</strong><span>El nivel de urgencia, qué hacer y la ruta por calles al centro de salud más cercano.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="accesos" aria-label="Accesos rápidos">
+      <ul class="ancho accesos-in">
+        <li><a href="#">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <span>Reservar cita</span></a></li>
+        <li><a href="#">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>
+          <span>Resultados de laboratorio</span></a></li>
+        <li><a href="#seguros">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          <span>Seguros y convenios</span></a></li>
+        <li><button type="button" data-abrir-chat>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-7l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5z"/><path d="M12 8.5v5M9.5 11h5"/></svg>
+          <span>Orientación por síntomas</span></button></li>
+      </ul>
+    </section>
+
+    <section id="especialidades" class="bloque bloque-niebla">
+      <div class="ancho especialidades-in">
+        <div class="foto-lateral">
+          <img src="/static/img/consulta.webp" alt="Doctora conversa con un padre que carga a su hijo en el consultorio" width="1264" height="848" loading="lazy">
+        </div>
+        <div>
+        <h2>Especialidades</h2>
+        <ul class="especialidades">
+          <li><strong>Medicina general</strong><span>Primera consulta y chequeos</span></li>
+          <li><strong>Pediatría</strong><span>Bebés, niños y adolescentes</span></li>
+          <li><strong>Gastroenterología</strong><span>Estómago e intestinos</span></li>
+          <li><strong>Cardiología</strong><span>Corazón y presión arterial</span></li>
+          <li><strong>Ginecología</strong><span>Salud de la mujer y embarazo</span></li>
+          <li><strong>Traumatología</strong><span>Huesos, músculos y lesiones</span></li>
+        </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="sedes" class="bloque">
+      <div class="ancho">
+        <div class="sedes-cab">
+          <div>
+            <h2>Nuestras sedes</h2>
+            <p class="bloque-intro">Las emergencias se atienden en cualquier establecimiento, sin importar tu seguro (Ley 27604). Para consultas, elige la sede que tenga tu especialidad.</p>
+          </div>
+          <img class="foto-ancha" src="/static/img/recepcion.webp" alt="Recepcionista atiende a una paciente en la recepción de una sede" width="1376" height="768" loading="lazy">
+        </div>
+        <div class="sedes">
+          <article class="sede-ficha">
+            <h3>æna Miraflores</h3>
+            <p class="direccion">Miraflores, Lima</p>
+            <p class="emergencia si">Emergencia 24 horas</p>
+            <ul class="servicios">
+              <li>Medicina general</li><li>Pediatría</li><li>Cardiología</li><li>Gastroenterología</li>
+            </ul>
+          </article>
+          <article class="sede-ficha">
+            <h3>æna San Isidro</h3>
+            <p class="direccion">San Isidro, Lima</p>
+            <p class="emergencia si">Emergencia 24 horas</p>
+            <ul class="servicios">
+              <li>Medicina general</li><li>Ginecología</li><li>Traumatología</li>
+            </ul>
+          </article>
+          <article class="sede-ficha">
+            <h3>æna Callao</h3>
+            <p class="direccion">Bellavista, Callao</p>
+            <p class="emergencia si">Emergencia 24 horas</p>
+            <ul class="servicios">
+              <li>Medicina general</li><li>Pediatría</li><li>Traumatología</li>
+            </ul>
+          </article>
+          <article class="sede-ficha">
+            <h3>æna Surco</h3>
+            <p class="direccion">Santiago de Surco, Lima</p>
+            <p class="emergencia no">Sin emergencia</p>
+            <ul class="servicios">
+              <li>Medicina general</li><li>Pediatría</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="seguros" class="bloque bloque-niebla">
+      <div class="ancho seguros-in">
+        <div>
+          <h2>Seguros y convenios</h2>
+          <p>Atendemos con EPS, seguros privados y pago particular. Antes de tu cita, confirma con tu aseguradora qué sedes cubre tu plan.</p>
+        </div>
+        <ul class="seguros">
+          <li>EPS</li><li>Seguro privado</li><li>Pago particular</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="pie">
+    <div class="ancho pie-in">
+      <img src="/static/img/aena-logo-blanco.svg" alt="æna clínica" width="140" height="40">
+      <p>æna es una red de clínicas ficticia, creada para un proyecto del curso de Matemática Discreta (UNMSM). No tiene relación con ninguna clínica real. Sedes, horarios y tiempos de espera son simulados.</p>
+    </div>
+  </footer>
+
+  <script src="/static/widget.js" data-evitar=".cabecera" defer></script>
+</body>
+</html>
