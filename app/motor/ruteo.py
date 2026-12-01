@@ -12,7 +12,7 @@ Sin ubicación, o fuera de la zona de data/zona.json, no hay ruta: se devuelve l
 Privacidad (Ley 29733): las coordenadas se usan solo aquí, para calcular. Ni la traza ni el log las incluyen.
 """
 from app.datos import cargar, niveles, zona
-from app.motor import grafo, red_vial, relaciones, seguros
+from app.motor import grafo, red_vial, relaciones, seguros, servicios
 
 
 def miles(n: int) -> str:
@@ -124,10 +124,71 @@ def _respaldo_por_distritos(nivel: str, lat: float, lng: float, destinos: dict) 
     return _resultado(ruta=_adaptar_distritos(ruta), traza=traza)
 
 
-def planificar(nivel: str, lat: float | None, lng: float | None, seguro: str | None = None) -> dict:
+def _respaldo_distritos_ampliado(lat: float, lng: float, destinos: dict) -> dict:
+    """Respaldo en grafo de distritos ampliado en memoria con distritos_extra/vias_extra de sedes_aena."""
+    if not red_vial.en_zona(lat, lng):
+        return _resultado(fuera=True, traza=["Ubicación fuera del círculo de cobertura: no se calculó ruta"])
+    gb, sa = cargar("grafo"), cargar("sedes_aena")
+    dists = {**gb["distritos"], **sa.get("distritos_extra", {})}
+    adj = grafo.construir({"distritos": dists, "vias": gb["vias"] + sa.get("vias_extra", []), "establecimientos": destinos})
+    for km, d in sorted(((grafo.haversine_km(lat, lng, d["lat"], d["lng"]), k) for k, d in dists.items()))[:grafo.VECINOS_USUARIO]:
+        m = km / grafo.VELOCIDAD_URBANA_KMH * 60
+        adj.setdefault(grafo.USUARIO, []).append((d, m)); adj[d].append((grafo.USUARIO, m))
+    dist, prev = grafo.dijkstra(adj, grafo.USUARIO)
+    eid = min((x for x in destinos if dist.get(x, float("inf")) < float("inf")), key=lambda x: dist[x], default=None)
+    if eid is None:
+        return _resultado(traza=["No hay establecimientos para el nivel de urgencia"])
+    camino, v = [], eid
+    while v is not None:
+        camino, v = [v] + camino, prev[v]
+    e, pts = destinos[eid], [dists.get(n) or destinos[n] for n in camino[1:]]
+    ruta = {"destino": e["nombre"], "minutos": max(1, int(round(dist[eid]))), "direccion": e.get("direccion"), "telefono": e.get("telefono"),
+            "linea": [[lat, lng]] + [[p["lat"], p["lng"]] for p in pts],
+            "puntos": [{"nombre": "Tu ubicación", "lat": lat, "lng": lng}, {"nombre": e["nombre"], "lat": e["lat"], "lng": e["lng"]}]}
+    return _resultado(ruta=ruta, traza=[f"Ubicación → vértice u → Dijkstra → {ruta['destino']} ({ruta['minutos']} min)"])
+
+
+def _planificar_clinica(nivel: str, lat: float | None, lng: float | None, cuadro: str | None, grupo: str | None) -> dict:
+    sedes_dict = cargar("sedes_aena")["establecimientos"]
+    srv_usado = next((s for s in servicios.cadena_servicios(nivel, cuadro, grupo) if servicios.sedes_elegibles(s, nivel)), None)
+    aena_dests = {eid: sedes_dict[eid] for eid in servicios.sedes_elegibles(srv_usado, nivel)} if srv_usado else {}
+    motivo_asig = servicios.asignar_sede(nivel, cuadro, grupo)[2] if srv_usado else "sin sede: red pública"
+    emergencia, explicacion, nota = niveles()[nivel].get("requiere_emergencia_24h"), "", None
+    if emergencia:
+        destinos = {**establecimientos_del_nivel(nivel), **aena_dests}
+        traza = ["Urgencia alta: emergencia 24 h más cercana (red pública + sedes AENA); no se filtra por seguro (Ley 27604)"]
+    elif aena_dests:
+        destinos, traza = aena_dests, []
+    else:
+        aceptables, respaldo = establecimientos_del_nivel(nivel), cargar("seguros")["respaldo_instituciones"]
+        ids = [e for e in relaciones.cubiertos_por_instituciones(respaldo) if e in aceptables]
+        destinos, nombres = ({i: aceptables[i] for i in ids} if ids else aceptables), "/".join(respaldo)
+        traza = [f"Sin sede AENA elegible ({motivo_asig}): respaldo a red pública {nombres}"]
+        explicacion = f"No encontré sedes de Clínica AENA disponibles para este caso; te indico establecimientos de {nombres} (red pública)."
+    rec = sorted((_ficha(e) for e in destinos.values()), key=lambda f: f["nombre"])
+    if lat is None or lng is None:
+        return {**_resultado(traza=traza + ["Sin ubicación: no se calculó ruta"], establecimientos=rec, explicacion=explicacion, nota=nota),
+                "traza_tecnica": [f"Modo clínica: {motivo_asig}"] if aena_dests else [],
+                "servicio": srv_usado if aena_dests and not emergencia else None, "es_aena": bool(aena_dests and not emergencia)}
+    red = red_vial.cargar_red()
+    res = (_ruta_por_calles(red, destinos, (lat, lng)) if red else None) or _respaldo_distritos_ampliado(lat, lng, destinos)
+    gano_aena = bool(res["ruta"] and res["ruta"]["destino"] in {e["nombre"] for e in aena_dests.values()})
+    res["traza"] = traza + res["traza"] + ([f"Sede AENA asignada: {res['ruta']['destino']}"] if gano_aena else [])
+    res["traza_tecnica"] = [f"Modo clínica: {motivo_asig}"] if gano_aena else []
+    res["servicio"], res["es_aena"] = (srv_usado, True) if gano_aena else (None, False)
+    res["explicacion"], res["nota"] = explicacion, nota
+    if res["ruta"] is None:
+        res["establecimientos"] = rec
+    return res
+
+
+def planificar(nivel: str, lat: float | None, lng: float | None, seguro: str | None = None,
+               clinica: bool = False, cuadro: str | None = None, grupo: str | None = None) -> dict:
     """Devuelve {"ruta", "fuera_de_zona", "traza", "establecimientos", "explicacion", "nota"}.
 
     `ruta` es None si no hay ruta; entonces `establecimientos` trae la recomendación (los destinos)."""
+    if clinica:
+        return _planificar_clinica(nivel, lat, lng, cuadro, grupo)
     destinos, traza, explicacion, nota = elegir_destinos(nivel, seguro)
     if not destinos:
         return _resultado(traza=traza + ["No hay establecimientos para el nivel de urgencia"])

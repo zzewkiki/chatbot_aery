@@ -72,6 +72,7 @@ def nueva_sesion(seguro: str | None = None) -> dict:
             "pregunta_intentos": {},   # intentos de respuesta ambigua por pregunta no de alarma: {sid: int}
             "seguro": seguro, "seguro_intentos": 0,
             "nivel": None,       # urgencia de la última conclusión
+            "cuadros": [],       # cuadros concluidos en la consulta actual (para derivación por servicio)
             "centro": None,      # {"nivel": ...} mientras se busca un establecimiento (sin coordenadas)
             "retorno": False,    # el centro se pidió en mitad del triaje: al terminar se vuelve a TRIAJE
             "oferta": False,     # se ofreció un centro de salud (urgencia baja) y se espera sí / no
@@ -491,6 +492,8 @@ def deshacer(s: dict, traza: list[str]) -> ChatResponse:
     s.clear()
     s.update(anterior)
     s["pila"] = pila
+    if s["estado"] in ("SALUDO", "TRIAJE"):
+        s["cuadros"] = []
     traza.append(f"Mealy+pila: se restaura el estado {s['estado']} (antes era {actual}); quedan {len(pila)} pasos que deshacer")
     avisos = ["Sin problema, volvamos atrás."]
     if habia_alarma:
@@ -737,6 +740,7 @@ def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, modo: str = "te
     s["nivel"], s["retorno"], s["pendiente"] = urg, False, None
     s["confirmando"], s["correccion_modo"], s["correccion"], s["aclaracion"] = False, None, None, None   # el interrogatorio terminó
     cuadros = cuadros or []
+    s["cuadros"] = list(cuadros)
     hechos = hechos or set()
     if cuadros:
         traza.append("Cuadros: " + ", ".join(fichas.etiqueta(c, hechos) for c in cuadros))
@@ -786,12 +790,18 @@ def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, modo: str = "te
                         opciones=opciones, resultado=resultado)
 
 
+NOMBRE_SERVICIO = {"emergencia": "emergencia", "emergencia_pediatrica": "emergencia pediátrica", "medicina_general": "medicina general",
+                   "pediatria": "pediatría", "gastroenterologia": "gastroenterología", "infectologia": "infectología"}
+SERVICIOS_OCULTOS_PACIENTE = {"gastroenterologia", "infectologia"}
+
+
 def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
     """Calcula la ruta con la ubicación de ESTA petición (no se guarda) y devuelve el establecimiento."""
     nivel = (s["centro"] or {}).get("nivel") or s["nivel"] or "urgencia_media"
     sin_coordenadas = req.ubicacion_denegada or req.lat is None
-    plan = ruteo.planificar(nivel, None if sin_coordenadas else req.lat, None if sin_coordenadas else req.lng, s["seguro"])
-    traza += plan["traza"]
+    plan = ruteo.planificar(nivel, None if sin_coordenadas else req.lat, None if sin_coordenadas else req.lng,
+                            s["seguro"], clinica=modo_clinica(), cuadro=(s.get("cuadros") or [None])[0], grupo=s.get("grupo"))
+    traza += plan["traza"] + (plan.get("traza_tecnica", []) if req.vista == "tecnica" else [])
     ruta, fuera = plan["ruta"], plan["fuera_de_zona"]
     emergencia = niveles()[nivel].get("requiere_emergencia_24h")
     que = "Emergencia más cercana" if emergencia else "Centro de salud más cercano"
@@ -800,7 +810,11 @@ def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
     resultado = Resultado(urgencia=nivel, nota_seguro=plan["nota"])
     if ruta:
         detalle = ", ".join(x for x in (ruta["direccion"], f"tel. {ruta['telefono']}" if ruta["telefono"] else None) if x)
-        partes.append(f"{que}: {ruta['destino']}, a unos {ruta['minutos']} min." + (f" {detalle}." if detalle else ""))
+        srv = plan.get("servicio")
+        srv_txt = ("atención por especialidad" if req.vista == "paciente" and srv in SERVICIOS_OCULTOS_PACIENTE
+                   else NOMBRE_SERVICIO.get(srv or "", (srv or "").replace("_", " ")))
+        dest_msg = f"{ruta['destino']} · servicio: {srv_txt}" if plan.get("es_aena") and srv else ruta["destino"]
+        partes.append(f"{que}: {dest_msg}, a unos {ruta['minutos']} min." + (f" {detalle}." if detalle else ""))
         resultado.establecimiento = EstablecimientoResultado(
             nombre=ruta["destino"], direccion=ruta["direccion"], telefono=ruta["telefono"], minutos=ruta["minutos"])
         if emergencia:
