@@ -32,12 +32,12 @@ def llegar_a_grupo_edad(sesion: str):
 
 
 @pytest.mark.parametrize("frase, gid_esperado", [
-    ("23", "persona_5_59"),
-    ("tengo 23", "persona_5_59"),
-    ("persona de 23", "persona_5_59"),
-    ("para mí tengo 23", "persona_5_59"),
-    ("23 años", "persona_5_59"),
-    ("23 añitos", "persona_5_59"),
+    ("23", "persona_18_59"),
+    ("tengo 23", "persona_18_59"),
+    ("persona de 23", "persona_18_59"),
+    ("para mí tengo 23", "persona_18_59"),
+    ("23 años", "persona_18_59"),
+    ("23 añitos", "persona_18_59"),
     ("70", "persona_60_mas"),
     ("tengo 70", "persona_60_mas"),
     ("3", "nino_menor_5"),

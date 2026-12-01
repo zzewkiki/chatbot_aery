@@ -31,7 +31,7 @@ def enviar(sesion: str, mensaje: str = "", punto=None, vista: str = "tecnica", *
     return r.json()
 
 
-GRUPO_POR_DEFECTO = "Persona de 5 a 59 años"
+GRUPO_POR_DEFECTO = "Persona de 18 a 59 años"
 # Preguntas de opciones: salvo que la prueba diga otra cosa, la respuesta menos alarmante.
 RESPUESTA_POR_DEFECTO = {"duracion_fiebre": "Hoy", "intensidad_dolor_abdominal": "Leve"}
 

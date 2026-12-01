@@ -15,7 +15,7 @@ def limitador_limpio():
     peticiones.clear()
 
 
-def preguntas_hasta_el_final(sesion, respuesta_grupo="Persona de 5 a 59 años", si=()):
+def preguntas_hasta_el_final(sesion, respuesta_grupo="Persona de 18 a 59 años", si=()):
     """Responde 'no' a todo y devuelve, en orden, las preguntas que hizo el árbol."""
     hechas = []
     for _ in range(40):
@@ -27,15 +27,15 @@ def preguntas_hasta_el_final(sesion, respuesta_grupo="Persona de 5 a 59 años", 
     raise AssertionError("no terminó")
 
 
-# ---------- grupo de edad: UNA pregunta con 4 opciones excluyentes ----------
-def test_la_edad_es_una_sola_pregunta_con_cuatro_opciones():
+# ---------- grupo de edad: UNA pregunta con 5 opciones excluyentes ----------
+def test_la_edad_es_una_sola_pregunta_con_cinco_opciones():
     sesion = nueva()
     enviar(sesion, "tengo fiebre")
     enviar(sesion, "no"); r = enviar(sesion, "no")                       # alarmas
     assert sesiones[sesion]["pendiente"] == "grupo_edad"
     assert r["mensaje"] == "¿Para quién es la consulta?"
-    assert etiquetas(r) == ["Bebé (menos de 6 meses)", "Niño o niña (menor de 5 años)", "Persona de 5 a 59 años", "Persona de 60 años o más"]
-    assert list(datos.grupos_edad()) == ["bebe_menor_6m", "nino_menor_5", "persona_5_59", "persona_60_mas"]
+    assert etiquetas(r) == ["Bebé (menos de 6 meses)", "Niño o niña (menor de 5 años)", "Niño o adolescente (5 a 17 años)", "Persona de 18 a 59 años", "Persona de 60 años o más"]
+    assert list(datos.grupos_edad()) == ["bebe_menor_6m", "nino_menor_5", "persona_5_17", "persona_18_59", "persona_60_mas"]
     arbol_json = datos.cargar("arbol")
     assert "menor_6_meses" not in arbol_json["factores"] and "mayor_60" not in arbol_json["factores"]
 
@@ -43,7 +43,8 @@ def test_la_edad_es_una_sola_pregunta_con_cuatro_opciones():
 @pytest.mark.parametrize("etiqueta, gid, literales, ausentes_edad", [
     ("Bebé (menos de 6 meses)", "bebe_menor_6m", {"menor_6_meses", "menor_5"}, {"mayor_60"}),
     ("Niño o niña (menor de 5 años)", "nino_menor_5", {"menor_5"}, {"menor_6_meses", "mayor_60"}),
-    ("Persona de 5 a 59 años", "persona_5_59", set(), {"menor_6_meses", "menor_5", "mayor_60"}),
+    ("Niño o adolescente (5 a 17 años)", "persona_5_17", set(), {"menor_6_meses", "menor_5", "mayor_60"}),
+    ("Persona de 18 a 59 años", "persona_18_59", set(), {"menor_6_meses", "menor_5", "mayor_60"}),
     ("Persona de 60 años o más", "persona_60_mas", {"mayor_60"}, {"menor_6_meses", "menor_5"}),
 ])
 def test_el_grupo_se_guarda_y_genera_los_literales_de_las_reglas(etiqueta, gid, literales, ausentes_edad):
@@ -74,8 +75,9 @@ def test_bebe_no_recibe_embarazo_ni_enfermedad_cronica():
 
 
 def test_embarazo_solo_se_pregunta_a_personas_de_5_a_59():
-    for etiqueta, pregunta_embarazo in [("Persona de 5 a 59 años", True), ("Persona de 60 años o más", False),
-                                        ("Niño o niña (menor de 5 años)", False), ("Bebé (menos de 6 meses)", False)]:
+    for etiqueta, pregunta_embarazo in [("Niño o adolescente (5 a 17 años)", True), ("Persona de 18 a 59 años", True),
+                                        ("Persona de 60 años o más", False), ("Niño o niña (menor de 5 años)", False),
+                                        ("Bebé (menos de 6 meses)", False)]:
         sesion = nueva()
         enviar(sesion, "tengo fiebre")
         assert ("embarazo" in preguntas_hasta_el_final(sesion, etiqueta)) is pregunta_embarazo, etiqueta
@@ -90,7 +92,7 @@ def test_el_no_aplica_queda_en_la_traza():
 @pytest.mark.parametrize("texto, gid", [
     ("mi hijo de 3 años tiene fiebre", "nino_menor_5"), ("tengo 70 años y fiebre", "persona_60_mas"),
     ("mi bebe tiene 5 meses y fiebre", "bebe_menor_6m"), ("mi nieto de 8 meses tiene fiebre", "nino_menor_5"),
-    ("tengo 12 años y fiebre", "persona_5_59"), ("soy un adulto mayor con fiebre", "persona_60_mas"),
+    ("tengo 12 años y fiebre", "persona_5_17"), ("soy un adulto mayor con fiebre", "persona_60_mas"),
     ("mi bebe tiene fiebre", "nino_menor_5"),
 ])
 def test_la_edad_del_texto_no_se_pregunta(texto, gid):
@@ -98,7 +100,7 @@ def test_la_edad_del_texto_no_se_pregunta(texto, gid):
     r = enviar(sesion, texto)
     assert sesiones[sesion]["grupo"] == gid
     assert any(l.startswith(f"Grupo de edad: {gid}") for l in r["traza"])
-    assert "grupo_edad" not in preguntas_hasta_el_final(sesion, "Persona de 5 a 59 años")      # no vuelve a preguntar
+    assert "grupo_edad" not in preguntas_hasta_el_final(sesion, "Persona de 18 a 59 años")      # no vuelve a preguntar
 
 
 def test_mi_hijo_de_3_anos_tiene_fiebre_no_vuelve_a_preguntar_la_edad():
@@ -116,10 +118,10 @@ def test_numeros_que_no_son_la_edad_no_cuentan(texto):
     assert edad.reconocer(texto)[0] is None
 
 
-def test_el_embarazo_implica_persona_de_5_a_59():
+def test_el_embarazo_implica_persona_de_18_a_59():
     sesion = nueva()
     r = enviar(sesion, "estoy embarazada y tengo fiebre")
-    assert sesiones[sesion]["grupo"] == "persona_5_59" and any("embarazo implica" in l for l in r["traza"])
+    assert sesiones[sesion]["grupo"] == "persona_18_59" and any("embarazo implica" in l for l in r["traza"])
     assert "grupo_edad" not in preguntas_hasta_el_final(sesion) and "embarazo" in sesiones[sesion]["presentes"]
 
 
@@ -139,9 +141,9 @@ def test_toda_edad_cae_en_un_grupo_y_solo_uno():
         pertenece = [g for g, x in datos.grupos_edad().items()
                      if x["desde_meses"] <= meses and (x["hasta_meses"] is None or meses < x["hasta_meses"])]
         assert len(pertenece) == 1 and edad.grupo_de_meses(meses) == pertenece[0], meses
-    assert [edad.grupo_de_meses(m) for m in (0, 5, 6, 59, 60, 719, 720, 1500)] == [
-        "bebe_menor_6m", "bebe_menor_6m", "nino_menor_5", "nino_menor_5", "persona_5_59", "persona_5_59",
-        "persona_60_mas", "persona_60_mas"]
+    assert [edad.grupo_de_meses(m) for m in (0, 5, 6, 59, 60, 215, 216, 719, 720, 1500)] == [
+        "bebe_menor_6m", "bebe_menor_6m", "nino_menor_5", "nino_menor_5", "persona_5_17", "persona_5_17",
+        "persona_18_59", "persona_18_59", "persona_60_mas", "persona_60_mas"]
 
 
 def _g(d, h, lit=(), no=()):

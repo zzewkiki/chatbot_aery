@@ -15,9 +15,16 @@
       "no_aplica": ["embarazo"],
       "claves": ["mi bebe"]
     },
-    "persona_5_59": {
-      "etiqueta": "Persona de 5 a 59 años",
-      "desde_meses": 60, "hasta_meses": 720,
+    "persona_5_17": {
+      "etiqueta": "Niño o adolescente (5 a 17 años)",
+      "desde_meses": 60, "hasta_meses": 216,
+      "literales": [],
+      "no_aplica": [],
+      "claves": []
+    },
+    "persona_18_59": {
+      "etiqueta": "Persona de 18 a 59 años",
+      "desde_meses": 216, "hasta_meses": 720,
       "literales": [],
       "no_aplica": [],
       "claves": []
