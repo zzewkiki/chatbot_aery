@@ -13,7 +13,7 @@ def limitador_limpio():
     peticiones.clear()
 
 
-def hasta_pregunta(sesion, objetivo, grupo="Persona de 5 a 59 años"):
+def hasta_pregunta(sesion, objetivo, grupo="Persona de 18 a 59 años"):
     """Responde 'no' (y la edad) hasta que la pendiente sea `objetivo`. Devuelve la última respuesta."""
     r = None
     for _ in range(30):
@@ -83,7 +83,7 @@ def test_con_fiebre_se_pregunta_desde_cuando_con_tres_opciones():
     r = None
     while sesiones[sesion]["pendiente"] != "duracion_fiebre":
         p = sesiones[sesion]["pendiente"]
-        r = enviar(sesion, "Persona de 5 a 59 años" if p == "grupo_edad" else "no")
+        r = enviar(sesion, "Persona de 18 a 59 años" if p == "grupo_edad" else "no")
     assert r["mensaje"] == "¿Desde cuándo tienes fiebre?" and etiquetas(r) == ["Hoy", "1 a 3 días", "Más de 3 días"]
 
 
@@ -94,7 +94,7 @@ def test_la_duracion_se_pregunta_despues_de_la_alarma_y_los_factores():
     while sesiones[sesion]["pendiente"]:
         p = sesiones[sesion]["pendiente"]
         orden.append(p)
-        enviar(sesion, "Persona de 5 a 59 años" if p == "grupo_edad" else ("Hoy" if p == "duracion_fiebre" else "no"))
+        enviar(sesion, "Persona de 18 a 59 años" if p == "grupo_edad" else ("Hoy" if p == "duracion_fiebre" else "no"))
     assert orden.index("duracion_fiebre") > max(orden.index(x) for x in ("dificultad_respirar", "dolor_pecho", "grupo_edad", "embarazo", "enfermedad_cronica"))
     assert orden.count("duracion_fiebre") == 1
 
@@ -117,7 +117,7 @@ def hasta_conclusion_desde(sesion):
         p = sesiones[sesion]["pendiente"]
         if p is None:
             return confirmar_si_toca(sesion, r)
-        r = enviar(sesion, "Persona de 5 a 59 años" if p == "grupo_edad" else ("Hoy" if p == "duracion_fiebre" else "no"))
+        r = enviar(sesion, "Persona de 18 a 59 años" if p == "grupo_edad" else ("Hoy" if p == "duracion_fiebre" else "no"))
     raise AssertionError
 
 
@@ -148,7 +148,7 @@ def preguntas_que_hace(sesion):
     while sesiones[sesion]["pendiente"]:
         p = sesiones[sesion]["pendiente"]
         hechas.append(p)
-        ultima = enviar(sesion, "Persona de 5 a 59 años" if p == "grupo_edad" else ("Hoy" if p == "duracion_fiebre" else "no"))
+        ultima = enviar(sesion, "Persona de 18 a 59 años" if p == "grupo_edad" else ("Hoy" if p == "duracion_fiebre" else "no"))
     from tests.ayudas import confirmar_si_toca
     preguntas_que_hace.ultima = confirmar_si_toca(sesion, ultima) if ultima else ultima
     return hechas
@@ -228,7 +228,7 @@ def preguntas_que_hace_con_leve(sesion):
     while sesiones[sesion]["pendiente"]:
         p = sesiones[sesion]["pendiente"]
         hechas.append(p)
-        enviar(sesion, {"grupo_edad": "Persona de 5 a 59 años", "intensidad_dolor_abdominal": "Leve", "duracion_fiebre": "Hoy"}.get(p, "no"))
+        enviar(sesion, {"grupo_edad": "Persona de 18 a 59 años", "intensidad_dolor_abdominal": "Leve", "duracion_fiebre": "Hoy"}.get(p, "no"))
     return hechas
 
 

@@ -249,8 +249,8 @@ def test_7_razon_urgencia_incluye_edad_cuando_determina_riesgo():
         opts = [o.get("etiqueta") for o in r2.get("opciones", [])]
         if "Sí, es correcto" in opts:
             r2 = enviar_req(s_adulto, "Sí, es correcto", vista="paciente")
-        elif "Persona de 5 a 59 años" in opts:
-            r2 = enviar_req(s_adulto, "Persona de 5 a 59 años", vista="paciente")
+        elif "Persona de 18 a 59 años" in opts:
+            r2 = enviar_req(s_adulto, "Persona de 18 a 59 años", vista="paciente")
         elif "No" in opts:
             r2 = enviar_req(s_adulto, "no", vista="paciente")
         elif r2.get("opciones"):

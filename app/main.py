@@ -244,7 +244,7 @@ def deducir_edad(s: dict, texto: str, traza: list[str]) -> bool:
         return False
     gid, motivo = edad.reconocer(texto)
     if gid is None and "embarazo" in s["presentes"]:
-        gid, motivo = "persona_5_59", "el embarazo implica una persona de 5 a 59 años"
+        gid, motivo = "persona_18_59", "el embarazo implica una persona de 18 a 59 años"
     if gid is None:
         return False
     aplicar_grupo(s, gid, traza, motivo)

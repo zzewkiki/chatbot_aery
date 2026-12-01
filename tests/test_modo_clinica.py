@@ -22,7 +22,7 @@ def _llegar_a_media(sesion: str, vista: str = "tecnica") -> dict:
                 return enviar(sesion, "Sí, es correcto", vista=vista)
             return r
         if pendiente == "grupo_edad":
-            resp = "Persona de 5 a 59 años"
+            resp = "Persona de 18 a 59 años"
         elif pendiente in ("dolor_ojos", "dolor_muscular"):
             resp = "si"
         else:

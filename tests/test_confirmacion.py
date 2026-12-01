@@ -40,7 +40,7 @@ def test_el_resumen_usa_nombres_legibles_y_nunca_ids():
     m = r["mensaje"]
     assert "fiebre" in m and "dolor detrás de los ojos" in m and "dolor de cuerpo o músculos" in m
     assert "y que NO tienes: " in m and "dificultad para respirar" in m and "dolor en el pecho" in m
-    assert "La consulta es para: persona de 5 a 59 años." in m
+    assert "La consulta es para: persona de 18 a 59 años." in m
     for id_ in ("dolor_ojos", "dolor_muscular", "dificultad_respirar", "dolor_pecho", "fiebre_persistente", "enfermedad_cronica"):
         assert id_ not in m
     assert "_" not in m
