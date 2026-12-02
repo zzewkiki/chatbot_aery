@@ -37,6 +37,9 @@ const icono = (id) => {
 const hora = () => new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const telefonoLimpio = (t) => String(t).replace(/[^\d+]/g, "");
+// Datos de contacto reales: vacío o «por confirmar» no se muestran; un teléfono necesita al menos 6 dígitos.
+const dato = (v) => { const t = v == null ? "" : String(v).trim(); return t && !/^por confirmar$/i.test(t) ? t : ""; };
+const telefonoReal = (v) => { const t = dato(v); return t && telefonoLimpio(t).replace(/\D/g, "").length >= 6 ? t : ""; };
 
 // ---------- mapa (Leaflet) ----------
 let mapa = null, capaRuta = null, capaUsuario = null, capaZona = null;
@@ -55,7 +58,7 @@ function iniciarMapa() {
   capaRuta = L.layerGroup().addTo(mapa);
   mapa.setView([-12.07, -77.05], 12);
   fetch("/api/zona").then((r) => r.json()).then((z) => {     // la zona sale de data/zona.json: sin números fijos aquí
-    L.circle([z.centro.lat, z.centro.lng], { radius: z.radio_m, color: "#64748b", weight: 1, dashArray: "6 6", fill: false }).addTo(capaZona);
+    L.circle([z.centro.lat, z.centro.lng], { radius: z.radio_m, color: "#4B6577", weight: 1, dashArray: "6 6", fill: false }).addTo(capaZona);
     if (!posicion) mapa.setView([z.centro.lat, z.centro.lng], 12);
   }).catch(() => {});
 }
@@ -65,20 +68,20 @@ function dibujarUsuario() {
   capaUsuario.clearLayers();
   if (!posicion) return;
   const punto = [posicion.lat, posicion.lng];
-  L.circle(punto, { radius: posicion.precision, color: "#1d4ed8", weight: 1, fillOpacity: 0.12 }).addTo(capaUsuario);
-  L.circleMarker(punto, { radius: 8, color: "#fff", weight: 2, fillColor: "#1d4ed8", fillOpacity: 1 })
+  L.circle(punto, { radius: posicion.precision, color: "#0F3D5E", weight: 1, fillOpacity: 0.12 }).addTo(capaUsuario);
+  L.circleMarker(punto, { radius: 8, color: "#fff", weight: 2, fillColor: "#0F3D5E", fillOpacity: 1 })
     .bindTooltip("Estás aquí", { permanent: true, direction: "top", offset: [0, -8] }).addTo(capaUsuario);
 }
 
 function dibujarRuta(ruta) {
   if (!mapa || !ruta) return;
   capaRuta.clearLayers();
-  L.polyline(ruta.linea, { weight: 5, color: "#1d4ed8" }).addTo(capaRuta);
+  L.polyline(ruta.linea, { weight: 5, color: "#0E7C7B" }).addTo(capaRuta);
   const destino = ruta.puntos[ruta.puntos.length - 1];
   const popup = el("div", {}, el("b", { text: ruta.destino }),
     el("br"), document.createTextNode(`${ruta.minutos} min aprox.`),
-    ruta.direccion ? [el("br"), document.createTextNode(ruta.direccion)] : null,
-    ruta.telefono ? [el("br"), document.createTextNode(`Tel. ${ruta.telefono}`)] : null);
+    dato(ruta.direccion) ? [el("br"), document.createTextNode(dato(ruta.direccion))] : null,
+    telefonoReal(ruta.telefono) ? [el("br"), document.createTextNode(`Tel. ${telefonoReal(ruta.telefono)}`)] : null);
   L.marker([destino.lat, destino.lng]).bindPopup(popup).addTo(capaRuta);
   const limites = L.latLngBounds(ruta.linea);
   if (posicion) limites.extend([posicion.lat, posicion.lng]);      // que se vean el usuario y el destino
@@ -267,19 +270,20 @@ function listaPlegable(titulo, items, clase) {
 }
 
 function botonSamu(grande) {
-  return el("a", { className: grande ? "btn-samu" : "btn secundario", attrs: { href: "tel:106" } }, icono("i-telefono"), document.createTextNode("Llamar al SAMU 106"));
+  return el("a", { className: grande ? "btn-samu" : "btn secundario samu", attrs: { href: "tel:106" } }, icono("i-telefono"), document.createTextNode("Llamar al SAMU 106"));
 }
 
 function tarjetaEstablecimiento(est, urgencia, ruta) {
+  const direccion = dato(est.direccion), telefono = telefonoReal(est.telefono);
   const acciones = el("div", { className: "acciones" });
   if (ruta) acciones.append(el("button", { className: "btn", attrs: { type: "button" }, on: { click: (e) => { dibujarRuta(ruta); abrirPanel("mapa", e.currentTarget); } } }, icono("i-mapa"), document.createTextNode("Ver ruta")));
-  if (est.telefono) acciones.append(el("a", { className: "btn secundario", attrs: { href: `tel:${telefonoLimpio(est.telefono)}` } }, icono("i-telefono"), document.createTextNode("Llamar")));
+  if (telefono) acciones.append(el("a", { className: "btn secundario", attrs: { href: `tel:${telefonoLimpio(telefono)}` } }, icono("i-telefono"), document.createTextNode("Llamar")));
   if (urgencia === "urgencia_alta") acciones.append(botonSamu(false));
   return el("div", { className: "estab" },
     el("h3", { text: est.nombre }),
-    el("span", { className: "min", text: `≈ ${est.minutos} min (estimado, sin tráfico)` }),
-    el("span", { text: est.direccion || "Dirección: por confirmar", attrs: est.direccion ? {} : { style: "color:#475467" } }),
-    est.telefono ? el("span", {}, document.createTextNode("Tel. "), el("a", { text: est.telefono, attrs: { href: `tel:${telefonoLimpio(est.telefono)}` } })) : el("span", { text: "Teléfono: por confirmar", attrs: { style: "color:#475467" } }),
+    el("span", { className: "min", text: `≈ ${est.minutos} min` }),
+    direccion ? el("span", { text: direccion }) : null,
+    telefono ? el("span", {}, document.createTextNode("Tel. "), el("a", { text: telefono, attrs: { href: `tel:${telefonoLimpio(telefono)}` } })) : null,
     acciones);
 }
 
@@ -287,7 +291,8 @@ function tarjetaResultado(res, ruta) {
   const alta = res.urgencia === "urgencia_alta";
   const tarjeta = el("div", { className: `tarjeta${alta ? " alta" : ""}`, attrs: { role: "group", "aria-label": "Resultado de la orientación" } });
   if (alta && !res.establecimiento) {
-    tarjeta.append(el("div", { className: "tarjeta-alta-cab" }, el("span", { text: "⚠ Atención de emergencia ahora" }), botonSamu(true)));
+    tarjeta.append(el("div", { className: "tarjeta-alta-cab" }, icono("i-alerta"), el("span", { text: "Atención de emergencia ahora" })),
+                   el("div", { className: "tarjeta-alta-accion" }, botonSamu(true)));
   }
   const cuerpo = el("div", { className: "tarjeta-cuerpo" });
   const hayCuadro = Boolean(res.cuadro);

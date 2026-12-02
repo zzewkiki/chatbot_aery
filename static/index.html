@@ -3,16 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0f3d5e">
+  <meta name="theme-color" content="#0F3D5E">
   <title>TriajeLógico · orientación médica</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%2720%27 fill=%27%230e7490%27/%3E%3Crect x=%2717%27 y=%279%27 width=%276%27 height=%2722%27 rx=%272%27 fill=%27white%27/%3E%3Crect x=%279%27 y=%2717%27 width=%2722%27 height=%276%27 rx=%272%27 fill=%27white%27/%3E%3C/svg%3E">
+  <link rel="icon" href="/static/img/aena-simbolo.svg" type="image/svg+xml">
+  <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.classList.add("embed");</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="/static/estilos.css">
 </head>
 <body>
   <!-- Íconos (se reutilizan con <use>) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <symbol id="i-bot" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#0e7490"/><rect x="17" y="9" width="6" height="22" rx="2" fill="#fff"/><rect x="9" y="17" width="22" height="6" rx="2" fill="#fff"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3.2 1.8 20.5h20.4L12 3.2zm-1 6.3h2v5.6h-2V9.5zm0 7.3h2v2h-2v-2z" fill="currentColor"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="#fff"/><circle cx="20" cy="20" r="19.5" fill="none" stroke="#DCE7E5"/><image href="/static/img/aena-simbolo.svg" x="6" y="12.7" width="28" height="17.1"/></symbol>
     <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" fill="currentColor"/></symbol>
     <symbol id="i-nueva" viewBox="0 0 24 24"><path d="M12 5V2L7 6.5 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z" fill="currentColor"/></symbol>
     <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></symbol>

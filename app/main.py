@@ -115,6 +115,13 @@ async def error_interno(_: Request, exc: Exception):
 # ---------- rutas ----------
 @app.get("/")
 def inicio():
+    """Portal de la clínica æna (con la burbuja de æry)."""
+    return FileResponse(STATIC / "clinica.html")
+
+
+@app.get("/asistente")
+def asistente():
+    """El chat a pantalla completa; la burbuja del portal lo carga en un iframe (/asistente?embed=1)."""
     return FileResponse(STATIC / "index.html")
 
 
