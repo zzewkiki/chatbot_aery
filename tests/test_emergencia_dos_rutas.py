@@ -172,6 +172,24 @@ def test_frase_en_los_limites(diferencia, texto):
     assert partes_dos_opciones("A", AENA_SM, diferencia)[2] == f"2. æna San Miguel: es tu sede æna con emergencia 24 h{texto}"
 
 
+GENERAL = "Si te sientes muy mal o dudas, ve a la más rápida (la ruta en verde oscuro)."
+
+
+def test_sede_lejana_la_advertencia_sale_una_sola_vez():
+    assert planificar(LEJOS)["diferencia_min"] > zona()["lejana_aena_min"]
+    mensaje = ruta_de_emergencia(LEJOS)["mensaje"]
+    assert mensaje.count("ve a la más rápida") == 1 and mensaje.count("Si te sientes muy mal") == 1
+    assert GENERAL not in mensaje and BASTANTE in mensaje
+    assert mensaje.endswith(f"\n{SAMU}") and LEY in mensaje
+
+
+@pytest.mark.parametrize("diferencia, va_general", [(0, True), (1.99, True), (2, True), (10, True), (10.01, False)])
+def test_la_linea_general_solo_falta_si_la_sede_queda_lejos(diferencia, va_general):
+    partes = partes_dos_opciones("A", AENA_SM, diferencia)
+    assert (GENERAL in partes) is va_general
+    assert "\n".join(partes).count("ve a la más rápida") == 1
+
+
 def test_nombre_corto_solo_cambia_las_sedes_aena():
     assert nombre_corto(AENA_SM) == "æna San Miguel" and nombre_corto(LOAYZA) == LOAYZA
 

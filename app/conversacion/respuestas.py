@@ -143,12 +143,16 @@ def frase_sede_aena(diferencia_min: float) -> str:
 
 
 def partes_dos_opciones(principal: str, sede_aena: str, diferencia_min: float) -> list[str]:
-    """Emergencia con dos rutas: explica por qué se muestran dos y a cuál ir si hay dudas."""
-    return ["Esto puede ser una emergencia. Te muestro dos opciones en el mapa:",
-            f"1. {principal}: es la emergencia más rápida desde donde estás. {LEY_EMERGENCIAS}",
-            f"2. {nombre_corto(sede_aena)}: {frase_sede_aena(diferencia_min)}",
-            "Si te sientes muy mal o dudas, ve a la más rápida (la ruta en verde oscuro).",
-            SAMU_SI_NO_LLEGAS]
+    """Emergencia con dos rutas: explica por qué se muestran dos y a cuál ir si hay dudas.
+
+    Si la sede æna queda lejos, su frase ya advierte que vaya a la más rápida: no se repite."""
+    lejana = diferencia_min > zona()["lejana_aena_min"]
+    partes = ["Esto puede ser una emergencia. Te muestro dos opciones en el mapa:",
+              f"1. {principal}: es la emergencia más rápida desde donde estás. {LEY_EMERGENCIAS}",
+              f"2. {nombre_corto(sede_aena)}: {frase_sede_aena(diferencia_min)}",
+              None if lejana else "Si te sientes muy mal o dudas, ve a la más rápida (la ruta en verde oscuro).",
+              SAMU_SI_NO_LLEGAS]
+    return [p for p in partes if p]
 
 
 def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
