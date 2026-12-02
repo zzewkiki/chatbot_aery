@@ -266,6 +266,9 @@ def _avanzar_triaje(req: ChatRequest, s: dict, salida: str, prefijo_extra: str, 
     texto_pregunta, opciones = dialogo.pregunta_y_opciones(prox)
     if aclaracion and aclaracion["id"] == prox:          # respuesta con tiempo pasado: se aclara, con los mismos botones
         prefijo, texto_pregunta = prefijo_extra, aclaracion["texto"]
+    elif salida == "preguntar" and not prefijo and s["turnos"] > 1 and not s.get("alarma_ultima"):
+        # acuse breve de la respuesta anterior (determinista, por turno); no en la primera pregunta ni tras una alarma
+        prefijo = dialogo.acuse(s["turnos"])
     return ChatResponse(estado=s["estado"], mensaje=prefijo + texto_pregunta, traza=traza, opciones=opciones)
 
 

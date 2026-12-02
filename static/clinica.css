@@ -263,15 +263,15 @@ ul {
 .chat-ejemplo {
   position: absolute;
   left: -40px;
-  bottom: -8px;
-  width: 270px;
+  bottom: -56px;          /* cuelga bajo la foto: la tarjeta crece hacia abajo y no tapa el título */
+  width: 290px;
   margin: 0;
   background: var(--blanco);
   border-radius: 18px;
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(15, 61, 94, .08), 0 18px 40px rgba(8, 30, 48, .28), 0 4px 12px rgba(8, 30, 48, .14);
-  font-size: 14px;
-  line-height: 1.35;
+  font-size: 13px;
+  line-height: 1.3;
 }
 
 .chat-cab {
@@ -292,47 +292,116 @@ ul {
   color: #A9C3D3;
 }
 
+/* cuerpo del chat de ejemplo: igual que el chat real (static/estilos.css), con sus mismos colores y radios.
+   Fondo niebla; bot en blanco con borde (esquina inferior izquierda de 4px); usuario en marino (inferior derecha de 4px). */
+.chat-cuerpo {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 10px 10px 12px;
+  background: var(--niebla);
+}
+
+.ej-fila {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.ej-fila.yo {
+  justify-content: flex-end;
+}
+
+.ej-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 86%;
+}
+
+.ej-fila.yo .ej-col {
+  align-items: flex-end;
+}
+
+.ej-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--blanco);
+  border: 1px solid #DCE7E5;
+}
+
+.ej-avatar img {
+  width: 16px;
+  height: auto;
+}
+
 .msj {
-  margin: 10px 14px 0;
-  padding: 8px 12px;
-  border-radius: 14px;
-  max-width: 85%;
-  width: fit-content;
+  margin: 0;
+  padding: 7px 11px;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
 }
 
 .msj.bot {
-  background: var(--niebla);
+  background: var(--blanco);
   color: var(--tinta);
+  border: 1px solid #DCE7E5;
   border-bottom-left-radius: 4px;
 }
 
 .msj.yo {
-  margin-left: auto;
-  background: var(--teal);
+  background: var(--marino);
   color: var(--blanco);
   border-bottom-right-radius: 4px;
 }
 
+.ej-hora {
+  padding: 0 4px;
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--tinta-suave);
+}
+
+/* tarjeta de resultado: píldora de urgencia (como .insignia de estilos.css) y la sede (como .estab) */
 .resultado {
-  margin: 12px 14px 14px;
-  padding: 10px 12px;
-  border: 1.5px solid #9ED9C8;
-  background: #F1FAF7;
-  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid #DCE7E5;
+  border-radius: 14px;
+  background: var(--blanco);
 }
 
 .nivel {
   display: inline-block;
+  margin-bottom: 4px;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #1E8A5A;
-  color: var(--blanco);
-  font: 500 12px var(--titulo);
+  font: 500 11.5px/1.5 var(--titulo);
 }
 
-.resultado p {
-  margin-top: 6px;
-  color: var(--tinta);
+.nivel.alta { background: #FDECEA; color: #912018; }
+.nivel.media { background: #FEF0C7; color: #7A4B00; }
+.nivel.baja { background: #E3F4EC; color: #14532D; }
+
+.ej-sede {
+  margin: 0;
+  font: 500 13.5px/1.3 var(--titulo);
+  color: var(--marino);
+}
+
+.ej-servicio {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--tinta-suave);
 }
 
 /* cómo funciona: es una secuencia real, por eso va numerada */
@@ -677,6 +746,7 @@ ul {
 
   .chat-ejemplo {
     left: 12px;
+    bottom: -40px;
   }
 
   .pasos {
@@ -750,7 +820,7 @@ ul {
     position: relative;
     left: auto;
     bottom: auto;
-    width: min(270px, 86%);
+    width: min(290px, 92%);
     margin: -56px 0 0 12px;
   }
 

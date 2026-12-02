@@ -103,7 +103,9 @@ def derivar(s, urg, traza, cuadros=None, motivo="", hechos=None, modo: str = "te
 
     # El SAMU 106 no se repite: ya está en la acción de urgencia alta.
     aviso = "Esto es orientación, no un diagnóstico." if urg == "urgencia_alta" else AVISO
-    principal = " ".join(x for x in [motivo, frase_cuadro, nivel["accion"]] if x)
+    # Urgencia alta: directo, sin frase de cierre. En las demás, un cierre empático antes; la indicación va tal cual.
+    cierre = "" if urg == "urgencia_alta" else dialogo.CIERRE_EMPATICO
+    principal = " ".join(x for x in [cierre, motivo, frase_cuadro, nivel["accion"]] if x)
     mensaje = "\n".join(x for x in [principal, siguiente, aviso] if x)
     return ChatResponse(estado=s["estado"], mensaje=mensaje, urgencia=urg, cuadros=cuadros_resp, traza=traza,
                         opciones=opciones, resultado=resultado)

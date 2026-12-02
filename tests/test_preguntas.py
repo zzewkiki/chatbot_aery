@@ -33,7 +33,7 @@ def test_la_edad_es_una_sola_pregunta_con_cinco_opciones():
     enviar(sesion, "tengo fiebre")
     enviar(sesion, "no"); r = enviar(sesion, "no")                       # alarmas
     assert sesiones[sesion]["pendiente"] == "grupo_edad"
-    assert r["mensaje"] == "¿Para quién es la consulta?"
+    assert r["mensaje"].endswith("¿Para quién es la consulta?")
     assert etiquetas(r) == ["Bebé (menos de 6 meses)", "Niño o niña (menor de 5 años)", "Niño o adolescente (5 a 17 años)", "Persona de 18 a 59 años", "Persona de 60 años o más"]
     assert list(datos.grupos_edad()) == ["bebe_menor_6m", "nino_menor_5", "persona_5_17", "persona_18_59", "persona_60_mas"]
     arbol_json = datos.cargar("arbol")

@@ -30,7 +30,7 @@ def test_el_flujo_normal_pide_confirmar_antes_de_concluir():
     sesion = nueva()
     r = hasta_el_resumen(sesion)
     assert r["urgencia"] is None and r["resultado"] is None and r["estado"] == "TRIAJE"      # todavía no concluyó
-    assert r["mensaje"].startswith("Entendí que tienes: ") and r["mensaje"].endswith("¿Es correcto?")
+    assert r["mensaje"].startswith("Esto es lo que entendí: hay ") and r["mensaje"].endswith("¿Es correcto?")
     assert etiquetas(r) == ["Sí, es correcto", "Corregir"]
     assert any("se pide confirmar el resumen antes de concluir" in l for l in r["traza"])
 
@@ -39,8 +39,8 @@ def test_el_resumen_usa_nombres_legibles_y_nunca_ids():
     r = hasta_el_resumen(nueva())
     m = r["mensaje"]
     assert "fiebre" in m and "dolor detrás de los ojos" in m and "dolor de cuerpo o músculos" in m
-    assert "y que NO tienes: " in m and "dificultad para respirar" in m and "dolor en el pecho" in m
-    assert "La consulta es para: persona de 18 a 59 años." in m
+    assert " No hay " in m and "se descartaron los signos de alarma que pregunté" in m
+    assert "La consulta es para una persona de 18 a 59 años." in m
     for id_ in ("dolor_ojos", "dolor_muscular", "dificultad_respirar", "dolor_pecho", "fiebre_persistente", "enfermedad_cronica"):
         assert id_ not in m
     assert "_" not in m
@@ -152,7 +152,7 @@ def test_quitar_un_sintoma_cambia_el_cuadro_inferido():
             break
         r = enviar(sesion, respuesta_a(p))
     assert sesiones[sesion]["confirmando"]
-    assert "dolor detrás de los ojos" in r["mensaje"].split("NO tienes: ")[1]            # ahora figura entre lo que NO tiene
+    assert "dolor detrás de los ojos" in r["mensaje"].split("No hay ")[1]            # ahora figura entre lo que NO tiene
     final = enviar(sesion, "Sí, es correcto")
     assert "dengue" not in final["cuadros"] and final["cuadros"] != ["dengue"]
 
@@ -181,7 +181,7 @@ def test_agregar_otro_sintoma_sigue_el_triaje_y_vuelve_a_confirmar():
         if p is None:
             break
         r = enviar(sesion, respuesta_a(p))
-    assert sesiones[sesion]["confirmando"] and "dolor de garganta" in r["mensaje"].split("NO tienes")[0]
+    assert sesiones[sesion]["confirmando"] and "dolor de garganta" in r["mensaje"].split("No hay")[0]
 
 
 def test_despues_de_corregir_se_vuelve_a_confirmar_y_se_puede_concluir():
@@ -225,9 +225,9 @@ def test_el_tope_de_correcciones_es_el_pedido():
 # ---------- el texto del resumen ----------
 def test_texto_resumen_con_nombres():
     t = dialogo.texto_resumen({"fiebre", "tos"}, {"dolor_pecho"}, "Persona de 60 años o más")
-    assert t == ("Entendí que tienes: fiebre, tos, y que NO tienes: dolor en el pecho. "
-                 "La consulta es para: persona de 60 años o más. ¿Es correcto?")
-    assert dialogo.texto_resumen(set(), set(), None) == "Entendí que no mencionaste síntomas. ¿Es correcto?"
+    assert t == ("Esto es lo que entendí: hay fiebre y tos. No hay dolor en el pecho. "
+                 "La consulta es para una persona de 60 años o más. ¿Es correcto?")
+    assert dialogo.texto_resumen(set(), set(), None) == "Esto es lo que entendí: no se mencionaron síntomas. ¿Es correcto?"
     assert "menor_5" not in dialogo.texto_resumen({"menor_5", "fiebre"}, {"mayor_60"}, None)       # los literales de edad no se listan
 
 

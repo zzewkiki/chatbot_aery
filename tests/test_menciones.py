@@ -44,12 +44,12 @@ def test_1_tengo_nauseas_con_pregunta_pendiente_aparece_en_resumen():
     msg_confirmar = sesiones[s].get("ultimo_mensaje", "") or (r["mensaje"] if r else "")
     # Buscamos en el mensaje actual de confirmación
     r_conf = enviar(s, "no sé") if not sesiones[s].get("confirmando") else r
-    # El mensaje de confirmación debe contener "También mencionaste: náuseas (no se usa para decidir)."
+    # El mensaje de confirmación debe contener "También se mencionó: náuseas (no se usa para decidir)."
     # Si ya está confirmando, el mensaje en pantalla es el de confirmación:
     assert sesiones[s]["confirmando"]
     # Comprobar que en el mensaje de la pantalla o en s["confirmando"] el texto del resumen incluye la frase
     ultimo_msg = r["mensaje"] if r else ""
-    assert "También mencionaste: náuseas (no se usa para decidir)." in ultimo_msg
+    assert "También se mencionó: náuseas (no se usa para decidir)." in ultimo_msg
 
 
 def test_2_misma_conversacion_con_y_sin_mencion_identicos():
