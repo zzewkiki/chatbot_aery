@@ -20,7 +20,7 @@ def test_estructura_accesible_y_movil():
     assert 'id="entrada"' in HTML and "autofocus" in HTML and 'maxlength="500"' in HTML
     assert re.search(r'<label for="entrada"', HTML)                                        # el input tiene etiqueta
     assert 'aria-label="Enviar mensaje"' in HTML and 'aria-label="Nueva consulta"' in HTML  # botones solo-ícono con nombre
-    assert 'role="tablist"' in HTML and HTML.count('role="tab"') == 2 and HTML.count('role="tabpanel"') == 2
+    assert 'role="tablist"' not in HTML and 'role="tab"' not in HTML and 'aria-label="Mapa"' in HTML     # el panel solo tiene el mapa
     assert 'href="tel:106"' in HTML and "Orientación, no diagnóstico" in HTML               # el aviso siempre visible
     assert "En línea" in HTML and "TriajeLógico" in HTML
 
