@@ -139,7 +139,6 @@ details.lista li + li { margin-top: 4px; }
 .estab { border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 14px; background: var(--papel); display: flex; flex-direction: column; gap: 4px; }
 .tarjeta.alta .estab { border: 0; border-radius: 0; padding: 0; }   /* dentro de la tarjeta de emergencia no se dobla el borde */
 .estab h3 { margin: 0; font-family: var(--titulo); font-weight: 500; font-size: 1rem; color: var(--marino); }
-.estab .min { color: var(--tinta-suave); font-size: .92rem; }
 .estab .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; padding: 9px 13px; font-weight: 700; border: 1.5px solid var(--teal);
        background: var(--teal); color: #fff; text-decoration: none; min-height: 40px; }
