@@ -247,7 +247,7 @@ def test_dolor_despues_de_una_conclusion_empieza_una_consulta_nueva():
 def test_el_saludo_trae_atajos():
     r = enviar(nueva(), "")
     assert etiquetas(r) == ["Fiebre", "Tos", "Dolor de garganta", "Diarrea", "Dolor de cabeza", "Otro síntoma"]
-    assert "Cuéntame con tus palabras" in r["mensaje"]
+    assert r["mensaje"].startswith("¡Hola! Soy æry, el asistente de pre-triaje de æna.")
 
 
 @pytest.mark.parametrize("atajo, sintoma", [("Fiebre", "fiebre"), ("Tos", "tos"), ("Dolor de garganta", "dolor_garganta"),

@@ -3,7 +3,7 @@ from app.conversacion.clasificar import clasificar
 from app.conversacion.respuestas import (derivar, explicar, mostrar_ruta, opciones_seguro, opciones_si_no,
                                          opciones_ubicacion, pedir_confirmacion, resumen_grupo,
                                          texto_pedir_ubicacion)
-from app.conversacion.sesion import (AVISO, MAX_TURNOS, apilar, ausentes_arbol, modo_clinica, nueva_sesion, paso,
+from app.conversacion.sesion import (MAX_TURNOS, apilar, ausentes_arbol, modo_clinica, nueva_sesion, paso,
                                      sesiones)
 from app.datos import cargar, ids_alarma, nombre
 from app.motor import arbol, dialogo, extractor, fsm, inferencia, preguntas, relaciones, vista
@@ -82,7 +82,7 @@ def reiterar(s: dict, traza: list[str]) -> ChatResponse:
         s["pendiente"] = pregunta_id
         texto, opciones = dialogo.pregunta_y_opciones(pregunta_id)
         return ChatResponse(estado=estado, traza=traza, opciones=opciones, mensaje=texto)
-    return ChatResponse(estado=estado, traza=traza, opciones=dialogo.opciones_atajos(), mensaje=f"{dialogo.SALUDO} {AVISO}")
+    return ChatResponse(estado=estado, traza=traza, opciones=dialogo.opciones_atajos(), mensaje=dialogo.SALUDO)
 
 
 def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
@@ -115,7 +115,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         return ChatResponse(estado=fsm.Q0, mensaje="Empecemos una nueva consulta. ¿Qué síntomas tienes?", traza=traza)
     if salida == "saludar":
         return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_atajos(),
-                            mensaje=f"{dialogo.SALUDO} {AVISO}")
+                            mensaje=dialogo.SALUDO)
     if salida == "ayuda":
         return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_atajos(), mensaje=dialogo.AYUDA)
     if salida == "aclarar":

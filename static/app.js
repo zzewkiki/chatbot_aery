@@ -40,7 +40,8 @@ const dato = (v) => { const t = v == null ? "" : String(v).trim(); return t && !
 const telefonoReal = (v) => { const t = dato(v); return t && telefonoLimpio(t).replace(/\D/g, "").length >= 6 ? t : ""; };
 
 // ---------- mapa (Leaflet) ----------
-let mapa = null, capaRuta = null, capaUsuario = null, capaZona = null;
+let mapa = null, capaRuta = null, capaUsuario = null, capaZona = null, leyendaRutas = null;
+const COLOR_RAPIDA = "#0E7C7B", COLOR_AENA = "#2BB3A3";
 
 function iniciarMapa() {
   if (typeof L === "undefined") {          // sin internet no carga la librería: el resto sigue funcionando
@@ -71,18 +72,43 @@ function dibujarUsuario() {
     .bindTooltip("Estás aquí", { permanent: true, direction: "top", offset: [0, -8] }).addTo(capaUsuario);
 }
 
-function dibujarRuta(ruta) {
-  if (!mapa || !ruta) return;
-  capaRuta.clearLayers();
-  L.polyline(ruta.linea, { weight: 5, color: "#0E7C7B" }).addTo(capaRuta);
+/** Dos rutas (emergencia): qué significa cada línea. Solo se muestra cuando hay alternativa æna. */
+function crearLeyenda() {
+  const control = L.control({ position: "topright" });
+  control.onAdd = () => el("div", { className: "leyenda-rutas" },
+    el("span", { className: "trazo rapida", text: "—", attrs: { "aria-hidden": "true" } }), el("span", { text: "más rápida" }),
+    el("span", { className: "trazo aena", text: "···", attrs: { "aria-hidden": "true" } }), el("span", { text: "tu sede æna" }));
+  return control;
+}
+
+function limpiarRutas() {
+  capaRuta?.clearLayers();
+  leyendaRutas?.remove();
+  leyendaRutas = null;
+}
+
+/** Dibuja la ruta principal y, si hay, la de la sede æna encima. `foco`: la ruta en la que se centra (sin foco, todas). */
+function dibujarRutas(principal, aena = null, foco = null) {
+  if (!mapa || !principal) return;
+  limpiarRutas();
+  L.polyline(principal.linea, { weight: aena ? 7 : 5, color: COLOR_RAPIDA }).addTo(capaRuta);
+  marcarDestino(principal);
+  if (aena) {
+    L.polyline(aena.linea, { weight: 5, color: COLOR_AENA, dashArray: "1 9", lineCap: "round" }).addTo(capaRuta);
+    marcarDestino(aena);
+    leyendaRutas = crearLeyenda().addTo(mapa);
+  }
+  const limites = L.latLngBounds(foco ? foco.linea : [...principal.linea, ...(aena ? aena.linea : [])]);
+  if (posicion) limites.extend([posicion.lat, posicion.lng]);      // que se vean el usuario y el destino
+  mapa.fitBounds(limites, { padding: [30, 30] });
+}
+
+function marcarDestino(ruta) {
   const destino = ruta.puntos[ruta.puntos.length - 1];
   const popup = el("div", {}, el("b", { text: ruta.destino }),
     dato(ruta.direccion) ? [el("br"), document.createTextNode(dato(ruta.direccion))] : null,
     telefonoReal(ruta.telefono) ? [el("br"), document.createTextNode(`Tel. ${telefonoReal(ruta.telefono)}`)] : null);
   L.marker([destino.lat, destino.lng]).bindPopup(popup).addTo(capaRuta);
-  const limites = L.latLngBounds(ruta.linea);
-  if (posicion) limites.extend([posicion.lat, posicion.lng]);      // que se vean el usuario y el destino
-  mapa.fitBounds(limites, { padding: [30, 30] });
 }
 
 // ---------- panel: mapa ----------
@@ -197,20 +223,40 @@ function botonSamu(grande) {
   return el("a", { className: grande ? "btn-samu" : "btn secundario samu", attrs: { href: "tel:106" } }, icono("i-telefono"), document.createTextNode("Llamar al SAMU 106"));
 }
 
-function tarjetaEstablecimiento(est, urgencia, ruta) {
+function botonVerRuta(alTocar) {
+  return el("button", { className: "btn", attrs: { type: "button" }, on: { click: (e) => { alTocar(); abrirPanel(e.currentTarget); } } },
+    icono("i-mapa"), document.createTextNode("Ver ruta"));
+}
+
+function datosContacto(est) {
   const direccion = dato(est.direccion), telefono = telefonoReal(est.telefono);
+  return [direccion ? el("span", { text: direccion }) : null,
+    telefono ? el("span", {}, document.createTextNode("Tel. "), el("a", { text: telefono, attrs: { href: `tel:${telefonoLimpio(telefono)}` } })) : null];
+}
+
+/** Emergencia con dos rutas: 1 = la más rápida (con el SAMU); 2 = la sede æna. */
+function tarjetasDosOpciones(principal, aena) {
+  return [
+    el("div", { className: "estab opcion-ruta rapida" }, el("h3", { text: `1 · ${principal.destino}` }), datosContacto(principal),
+      el("div", { className: "acciones" }, botonVerRuta(() => dibujarRutas(principal, aena, principal)), botonSamu(false))),
+    el("div", { className: "estab opcion-ruta aena" }, el("h3", { text: `2 · ${aena.destino} · tu sede` }), datosContacto(aena),
+      el("div", { className: "acciones" }, botonVerRuta(() => dibujarRutas(principal, aena, aena)))),
+  ];
+}
+
+function tarjetaEstablecimiento(est, urgencia, ruta) {
+  const telefono = telefonoReal(est.telefono);
   const acciones = el("div", { className: "acciones" });
-  if (ruta) acciones.append(el("button", { className: "btn", attrs: { type: "button" }, on: { click: (e) => { dibujarRuta(ruta); abrirPanel(e.currentTarget); } } }, icono("i-mapa"), document.createTextNode("Ver ruta")));
+  if (ruta) acciones.append(botonVerRuta(() => dibujarRutas(ruta)));
   if (telefono) acciones.append(el("a", { className: "btn secundario", attrs: { href: `tel:${telefonoLimpio(telefono)}` } }, icono("i-telefono"), document.createTextNode("Llamar")));
   if (urgencia === "urgencia_alta") acciones.append(botonSamu(false));
   return el("div", { className: "estab" },
     el("h3", { text: est.nombre }),
-    direccion ? el("span", { text: direccion }) : null,
-    telefono ? el("span", {}, document.createTextNode("Tel. "), el("a", { text: telefono, attrs: { href: `tel:${telefonoLimpio(telefono)}` } })) : null,
+    datosContacto(est),
     acciones);
 }
 
-function tarjetaResultado(res, ruta) {
+function tarjetaResultado(res, ruta, rutaAena) {
   const alta = res.urgencia === "urgencia_alta";
   const tarjeta = el("div", { className: `tarjeta${alta ? " alta" : ""}`, attrs: { role: "group", "aria-label": "Resultado de la orientación" } });
   if (alta && !res.establecimiento) {
@@ -227,7 +273,8 @@ function tarjetaResultado(res, ruta) {
   }
   if (res.cuidados?.length) cuerpo.append(listaPlegable("Qué hacer", res.cuidados));
   if (res.volver_si?.length) cuerpo.append(listaPlegable("Vuelve si…", res.volver_si, "sub-volver"));
-  if (res.establecimiento) cuerpo.append(tarjetaEstablecimiento(res.establecimiento, res.urgencia, ruta));
+  if (ruta && rutaAena) cuerpo.append(...tarjetasDosOpciones(ruta, rutaAena));
+  else if (res.establecimiento) cuerpo.append(tarjetaEstablecimiento(res.establecimiento, res.urgencia, ruta));
   if (res.nota_seguro) cuerpo.append(el("p", { className: "nota", text: res.nota_seguro }));
   tarjeta.append(cuerpo);
   return tarjeta;
@@ -235,10 +282,10 @@ function tarjetaResultado(res, ruta) {
 
 function mostrarRespuesta(d) {
   const piezas = [];
-  if (d.resultado) piezas.push(tarjetaResultado(d.resultado, d.ruta));
+  if (d.resultado) piezas.push(tarjetaResultado(d.resultado, d.ruta, d.ruta_aena));
   if (d.mensaje) piezas.push(el("div", { className: `burbuja${d.estado === "ERROR" ? " error" : ""}` }, parrafos(d.mensaje)));
   agregarBot(piezas);
-  if (d.ruta) dibujarRuta(d.ruta);
+  if (d.ruta) dibujarRutas(d.ruta, d.ruta_aena);
   if (d.fuera_de_zona && posicion && mapa) mapa.setView([posicion.lat, posicion.lng], 12);   // el marcador sigue visible
   mostrarOpciones(d.opciones);
 }
@@ -326,7 +373,7 @@ $("nueva").addEventListener("click", () => {
   posicion = null;
   contMensajes.replaceChildren();
   escribiendo = null;
-  capaRuta?.clearLayers(); capaUsuario?.clearLayers();
+  limpiarRutas(); capaUsuario?.clearLayers();
   if (panel.classList.contains("abierto")) cerrarPanel();
   enviarMensaje({});
   $("entrada").focus();

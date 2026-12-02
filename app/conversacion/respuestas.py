@@ -1,6 +1,6 @@
 """Respuestas al usuario: botones, resumen para confirmar, explicación, derivación según la urgencia y ruta."""
 from app.conversacion.sesion import AVISO, LEY_EMERGENCIAS, NO_RUTA, PRIVACIDAD_UBICACION, modo_clinica, paso
-from app.datos import literales_edad, niveles, nombre, sintomas
+from app.datos import literales_edad, niveles, nombre, sintomas, zona
 from app.motor import dialogo, edad, fichas, ruteo, seguros
 from app.schemas import ChatRequest, ChatResponse, EstablecimientoResultado, Opcion, Resultado
 
@@ -122,6 +122,39 @@ def dato_contacto(valor: str | None) -> str | None:
     return texto if texto and texto.lower() != "por confirmar" else None
 
 
+SAMU_SI_NO_LLEGAS = "Si no puedes llegar, llama al SAMU 106."
+CASI_IGUAL_MIN = 2      # menos diferencia que esto: la sede æna está «casi igual de cerca»
+PREFIJO_SEDE = "Clínica AENA - Sede "
+
+
+def nombre_corto(sede: str) -> str:
+    """«Clínica AENA - Sede San Miguel» → «æna San Miguel», para las frases. Los demás nombres quedan igual."""
+    return f"æna {sede.removeprefix(PREFIJO_SEDE)}" if sede.startswith(PREFIJO_SEDE) else sede
+
+
+def frase_sede_aena(diferencia_min: float) -> str:
+    """Qué tan lejos queda la sede æna frente a la emergencia más rápida, sin decir los minutos."""
+    base = "es tu sede æna con emergencia 24 h"
+    if diferencia_min < CASI_IGUAL_MIN:
+        return f"{base} y está casi igual de cerca."
+    if diferencia_min <= zona()["lejana_aena_min"]:
+        return f"{base}; queda un poco más lejos."
+    return f"{base}, pero queda bastante más lejos. Si te sientes muy mal, no esperes: ve a la más rápida."
+
+
+def partes_dos_opciones(principal: str, sede_aena: str, diferencia_min: float) -> list[str]:
+    """Emergencia con dos rutas: explica por qué se muestran dos y a cuál ir si hay dudas.
+
+    Si la sede æna queda lejos, su frase ya advierte que vaya a la más rápida: no se repite."""
+    lejana = diferencia_min > zona()["lejana_aena_min"]
+    partes = ["Esto puede ser una emergencia. Te muestro dos opciones en el mapa:",
+              f"1. {principal}: es la emergencia más rápida desde donde estás. {LEY_EMERGENCIAS}",
+              f"2. {nombre_corto(sede_aena)}: {frase_sede_aena(diferencia_min)}",
+              None if lejana else "Si te sientes muy mal o dudas, ve a la más rápida (la ruta en verde oscuro).",
+              SAMU_SI_NO_LLEGAS]
+    return [p for p in partes if p]
+
+
 def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
     """Calcula la ruta con la ubicación de ESTA petición (no se guarda) y devuelve el establecimiento."""
     nivel = (s["centro"] or {}).get("nivel") or s["nivel"] or "urgencia_media"
@@ -141,21 +174,29 @@ def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
         srv = plan.get("servicio")
         srv_txt = ("atención por especialidad" if req.vista == "paciente" and srv in SERVICIOS_OCULTOS_PACIENTE
                    else NOMBRE_SERVICIO.get(srv or "", (srv or "").replace("_", " ")))
-        dest_msg = f"{ruta['destino']} · servicio: {srv_txt}" if plan.get("es_aena") and srv else ruta["destino"]
-        partes.append(f"{que}: {dest_msg}." + (f" {detalle}." if detalle else ""))
+        corto = nombre_corto(ruta["destino"])
+        dest_msg = f"{corto} · servicio: {srv_txt}" if plan.get("es_aena") and srv else corto
+        if plan["ruta_aena"]:
+            partes += partes_dos_opciones(ruta["destino"], plan["ruta_aena"]["destino"], plan["diferencia_min"])
+        elif emergencia and plan.get("es_aena"):
+            partes.append(f"Tu sede {corto} es la emergencia más rápida desde donde estás."
+                          + (f" Servicio: {srv_txt}." if srv != "emergencia" else ""))   # p. ej. emergencia pediátrica
+            partes += [LEY_EMERGENCIAS, SAMU_SI_NO_LLEGAS]
+        else:
+            partes.append(f"{que}: {dest_msg}." + (f" {detalle}." if detalle else ""))
+            if emergencia:
+                partes += [SAMU_SI_NO_LLEGAS, LEY_EMERGENCIAS]
         resultado.establecimiento = EstablecimientoResultado(
             nombre=ruta["destino"], direccion=ruta["direccion"], telefono=ruta["telefono"], minutos=ruta["minutos"])
-        if emergencia:
-            partes.append("Si no puedes llegar, llama al SAMU 106.")
         opciones: list[Opcion] = []
     else:
         partes.append(("Estás fuera de la zona cubierta. " if fuera else "") + NO_RUTA)
         partes.append(texto_lista(plan["establecimientos"]))
         opciones = opciones_ubicacion(reintento=True)
-    if plan["explicacion"]:
+        if emergencia:
+            partes.append(LEY_EMERGENCIAS)
+    if plan["explicacion"]:      # nunca en emergencia: ahí no se filtra por seguro
         partes.append(plan["explicacion"])
-    if emergencia:
-        partes.append(LEY_EMERGENCIAS)
 
     # Si el centro se pidió en mitad del triaje, se vuelve al triaje donde se quedó.
     if s["retorno"]:
@@ -167,8 +208,8 @@ def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
         opciones = opciones + opciones_pregunta
 
     return ChatResponse(estado=s["estado"], mensaje="\n".join(p for p in partes if p), urgencia=nivel, traza=traza,
-                        ruta=ruta, fuera_de_zona=fuera, establecimientos=plan["establecimientos"] if not ruta else [],
-                        opciones=opciones, resultado=resultado)
+                        ruta=ruta, ruta_aena=plan["ruta_aena"], fuera_de_zona=fuera,
+                        establecimientos=plan["establecimientos"] if not ruta else [], opciones=opciones, resultado=resultado)
 
 
 def texto_lista(lista: list[dict]) -> str:

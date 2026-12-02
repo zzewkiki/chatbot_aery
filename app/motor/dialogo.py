@@ -10,7 +10,10 @@ DONDE = ["Pecho", "Cabeza", "Garganta", "Barriga", "Cuerpo/músculos", "Detrás 
 QUE = ["Fiebre", "Tos", "Dolor de garganta", "Diarrea", "Vómitos", "Dolor de cabeza", "Cansancio", "Otro síntoma"]
 
 AYUDA = "No estoy seguro de haber entendido. ¿Alguno de estos se parece a lo que sientes?"
-SALUDO = "Hola. Cuéntame con tus palabras qué síntomas tienes, o elige uno de estos."
+# Completo: ya aclara que no da diagnósticos y qué hacer en una emergencia, así que no se le agrega AVISO.
+SALUDO = ("¡Hola! Soy æry, el asistente de pre-triaje de æna. Cuéntame qué síntomas tienes o elige una opción. "
+          "Te orientaré sobre qué tan urgente es y dónde atenderte, pero no doy diagnósticos médicos. "
+          "Si es una emergencia, llama al SAMU 106.")
 MENSAJE_ACLARAR = {
     "donde": "¿Dónde te duele?",
     "que": "¿Qué sientes?",

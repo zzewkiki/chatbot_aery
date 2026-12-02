@@ -35,13 +35,31 @@ def etiquetas(r: dict) -> list[str]:
     return [o["etiqueta"] for o in r["opciones"]]
 
 
+SALUDO_INICIAL = ("¡Hola! Soy æry, el asistente de pre-triaje de æna. Cuéntame qué síntomas tienes o elige una opción. "
+                  "Te orientaré sobre qué tan urgente es y dónde atenderte, pero no doy diagnósticos médicos. "
+                  "Si es una emergencia, llama al SAMU 106.")
+
+
+@pytest.mark.parametrize("vista", ["paciente", "tecnica"])
+def test_el_primer_mensaje_es_exactamente_el_saludo(vista):
+    peticiones.clear()
+    r = cliente.post("/api/chat", json={"sesion": nueva(), "mensaje": "", "vista": vista}).json()
+    assert r["mensaje"] == SALUDO_INICIAL
+
+
+def test_deshacer_hasta_el_inicio_repite_el_saludo():
+    s = nueva()
+    enviar(s, "tengo fiebre")
+    assert enviar(s, "Me equivoqué")["mensaje"].endswith(SALUDO_INICIAL)
+
+
 @pytest.mark.parametrize("saludo", ["hola", "Hola!", "buenas", "Buenos días", "buenas tardes", "buenas noches", "hey"])
 def test_saludo_igual_que_mensaje_vacio(saludo):
     vacio = enviar(nueva(), "")
     s = nueva()
     r = enviar(s, saludo)
     assert r["estado"] == vacio["estado"] == "SALUDO"
-    assert r["mensaje"] == vacio["mensaje"] and r["mensaje"].startswith(dialogo.SALUDO)
+    assert r["mensaje"] == vacio["mensaje"] == SALUDO_INICIAL
     assert etiquetas(r)[:len(dialogo.ATAJOS)] == dialogo.ATAJOS
 
 
