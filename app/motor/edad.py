@@ -17,6 +17,11 @@ from app.motor.extractor_keywords import normalizar
 # "3 años", "70 anos", "8 meses". No cuenta si lo precede "hace" ("hace 3 años tuve…") ni "de embarazo" ("5 meses de embarazo").
 PATRON_EDAD = re.compile(r"(?<!hace )\b(\d{1,3})\s*(anos?|meses|mes)\b(?!\s*de\s*(?:embarazo|gestacion))")
 MAXIMO_ANOS = 120
+MESES_SIN_EMBARAZO = 12 * 12          # edad exacta menor de 12 años: no se pregunta embarazo
+# Palabras que indican sexo masculino (normalizadas, sin tildes): no se pregunta embarazo. «él» va aparte: sin tilde
+# es el artículo «el», así que solo cuenta escrito con tilde (ver motivo_sin_embarazo).
+MASCULINO = frozenset({"nino", "hijo", "nieto", "sobrino", "hermano", "esposo", "papa", "padre", "abuelo", "hombre",
+                       "varon"})
 
 
 def grupo_de_meses(meses: int) -> str:
@@ -65,27 +70,55 @@ def reconocer_en_pregunta(texto: str) -> tuple[str | None, str]:
     gid, motivo = reconocer(texto)
     if gid is not None:
         return gid, motivo
+    meses = _anos_sin_unidad(texto)
+    if meses is None:
+        return None, ""
+    return grupo_de_meses(meses), f"edad detectada en el texto: {meses // 12} años"
 
+
+def _anos_sin_unidad(texto: str) -> int | None:
+    """Número sin unidad como respuesta a «¿Para quién es la consulta?» ("30", "6 añitos"), en meses, o None."""
     normal = normalizar(texto).strip()
     # Rechazar negativos o frases con indicadores de tiempo o estado no compatibles
     if "-" in texto or any(p in normal for p in ("hace", "embarazo", "gestacion", "dia", "dias", "semana", "semanas")):
-        return None, ""
+        return None
 
     # Buscar todos los números
     nums = re.findall(r"\b\d+\b", normal)
     if not nums:
-        return None, ""
+        return None
     # Si hay números distintos, rechazar
     nums_set = set(nums)
     if len(nums_set) > 1:
-        return None, ""
+        return None
 
     val = int(nums[0])
     if val <= 0 or val > MAXIMO_ANOS:
-        return None, ""
+        return None
+    return val * 12
 
-    meses = val * 12
-    return grupo_de_meses(meses), f"edad detectada en el texto: {val} años"
+
+def edad_exacta_en_meses(texto: str, en_pregunta: bool = False) -> int | None:
+    """La edad exacta del texto, en meses (con `en_pregunta`, también un número sin unidad), o None."""
+    meses = edad_en_meses(texto)
+    if meses is None and en_pregunta:
+        meses = _anos_sin_unidad(texto)
+    return meses
+
+
+def motivo_sin_embarazo(texto: str, edad_meses: int | None) -> str | None:
+    """Por qué NO se pregunta embarazo (edad exacta menor de 12 años o texto que indica sexo masculino), o None.
+
+    No cambia los grupos (la partición I14 sigue igual): solo se agrega 'embarazo' a s["no_aplica"]."""
+    if edad_meses is not None and edad_meses < MESES_SIN_EMBARAZO:
+        return f"edad exacta menor de {MESES_SIN_EMBARAZO // 12} años"
+    normal = normalizar(texto).strip()
+    if any(normalizar(g["etiqueta"]).strip() == normal for g in grupos_edad().values()):
+        return None          # el botón «Niño o adolescente (5 a 17 años)» no dice el sexo
+    palabra = next((t for t in normal.split() if t in MASCULINO), None)
+    if palabra is None and re.search(r"(?<!\w)él(?!\w)", texto.lower()):
+        palabra = "él"       # solo con tilde: sin ella es el artículo «el» («me duele el pecho»)
+    return f"el texto indica sexo masculino («{palabra}»)" if palabra else None
 
 
 def literales(gid: str) -> set[str]:

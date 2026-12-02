@@ -16,7 +16,23 @@ MENSAJE_ACLARAR = {
     "que": "¿Qué sientes?",
     "libre": "Cuéntame con tus palabras qué sientes.",
     "agregar": "¿Qué otro síntoma tienes? Elige uno o cuéntamelo con tus palabras.",
+    "zona": "Por ahora no tengo preguntas para dolor en esa zona. ¿Hay algún otro síntoma, como fiebre, tos o malestar?",
 }
+# Saludos como mensaje completo: se responden con el saludo inicial (igual que un mensaje vacío)
+SALUDOS = frozenset({"hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "hey"})
+# Partes del cuerpo que el léxico no tiene: tras «¿Dónde te duele?» no se repite la pregunta (normalizadas, sin tildes)
+ZONAS_SIN_PREGUNTAS = frozenset({"rodilla", "rodillas", "espalda", "brazo", "brazos", "pierna", "piernas", "pie", "pies",
+                                 "mano", "manos", "hombro", "hombros", "cuello", "codo", "codos", "tobillo", "tobillos",
+                                 "muneca", "munecas", "cadera", "columna", "cintura", "dedo", "oido", "oidos", "muela",
+                                 "muelas", "diente", "dientes"})
+
+
+def es_saludo(texto: str) -> bool:
+    return " ".join(normalizar(texto).split()) in SALUDOS
+
+
+def nombra_zona_sin_preguntas(texto: str) -> bool:
+    return any(t in ZONAS_SIN_PREGUNTAS for t in normalizar(texto).split())
 
 
 def _opciones(etiquetas: list[str]) -> list[Opcion]:
@@ -32,7 +48,7 @@ def opciones_atajos() -> list[Opcion]:
 
 
 def opciones_aclarar(tipo: str) -> list[Opcion]:
-    return _opciones({"donde": DONDE, "que": QUE, "agregar": QUE}.get(tipo, []))
+    return _opciones({"donde": DONDE, "que": QUE, "agregar": QUE, "zona": ATAJOS}.get(tipo, []))
 
 
 def pregunta_y_opciones(id_: str) -> tuple[str, list[Opcion]]:
@@ -45,6 +61,22 @@ def pregunta_y_opciones(id_: str) -> tuple[str, list[Opcion]]:
     else:
         botones = opciones_si_no()
     return pregunta(id_), botones + [opcion_por_que()]
+
+
+def texto_aclaracion_temporal(id_: str, tiempo: str | None, verbo_pasado: bool) -> str:
+    """Respuesta con tiempo pasado («hace 3 días tuve»): no es un «no te entendí», se aclara si lo hay ahora.
+    Impersonal, para que sirva también si la consulta es por otra persona."""
+    sintoma = nombre(id_)
+    if verbo_pasado or not tiempo:
+        return f"Entiendo que hubo {sintoma} {tiempo or 'antes'}. ¿Hay {sintoma} ahora mismo?"
+    return f"Entiendo que fue {tiempo}. ¿Hay {sintoma} ahora mismo?"
+
+
+def texto_antecedente(ids: set[str], tiempo: str | None) -> str:
+    """Prefijo cuando el texto libre cuenta síntomas pasados sin decir si siguen («hace 3 días tuve fiebre»)."""
+    nombres = sorted(nombre(i) for i in ids)
+    lista = " y ".join(nombres) if len(nombres) <= 2 else ", ".join(nombres[:-1]) + " y " + nombres[-1]
+    return f"Entiendo que hubo {lista} {tiempo or 'antes'}. "
 
 
 def _contiene(tokens: list[str], frase: list[str]) -> bool:

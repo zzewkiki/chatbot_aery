@@ -4,7 +4,7 @@
     "grupo_edad": {"tipo": "grupo", "pregunta": "¿Para quién es la consulta?"},
     "duracion_fiebre": {
       "tipo": "opciones",
-      "pregunta": "¿Desde cuándo tienes fiebre?",
+      "pregunta": "¿Desde cuándo hay fiebre?",
       "opciones": [
         {"id": "hoy", "etiqueta": "Hoy", "claves": ["hoy"], "dias": [0, 0], "efecto": {"ausentes": ["fiebre_persistente"]}},
         {"id": "1_3_dias", "etiqueta": "1 a 3 días", "claves": ["1 a 3 dias", "ayer", "anteayer"], "dias": [1, 3], "efecto": {"ausentes": ["fiebre_persistente"]}},

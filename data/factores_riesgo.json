@@ -14,20 +14,20 @@
       "fuentes": ["https://www.gob.pe/21241-que-es-la-enfermedad-diarreica-aguda-eda", "http://www.gob.pe/41723-que-es-la-neumonia"]
     },
     "mayor_60": {
-      "pregunta": "¿Tienes 60 años o más?",
+      "pregunta": "¿La persona tiene 60 años o más?",
       "claves": ["adulto mayor", "anciano", "anciana", "tercera edad"],
       "efecto": "Gripe con riesgo de complicarse a neumonía.",
       "fuentes": ["https://www.gob.pe/institucion/minsa/noticias/33392-adultos-mayores-con-influenza-deben-evitar-la-neumonia"]
     },
     "embarazo": {
-      "pregunta": "¿Estás embarazada?",
+      "pregunta": "¿La persona está embarazada?",
       "claves": ["embarazada", "gestante", "embarazo", "estoy esperando"],
       "efecto": "Grupo de riesgo de influenza; en dengue debe ser evaluada por un médico.",
       "fuentes": ["https://www.gob.pe/institucion/minsa/noticias/31763-gestantes-adultos-mayores-y-personas-con-comorbilidad-deben-vacunarse-contra-la-influenza-estacional"],
       "pendiente": "Confirmar en RM 071-2017-MINSA el manejo de la gestante con dengue."
     },
     "enfermedad_cronica": {
-      "pregunta": "¿Tienes alguna enfermedad crónica (diabetes, hipertensión, del corazón, de los riñones o de los pulmones)?",
+      "pregunta": "¿La persona tiene alguna enfermedad crónica (diabetes, hipertensión, del corazón, de los riñones o de los pulmones)?",
       "claves": ["diabetes", "diabetico", "hipertension", "presion alta", "asma", "corazon", "rinones", "epoc"],
       "efecto": "Grupo de riesgo (comorbilidad) en influenza.",
       "fuentes": ["https://www.gob.pe/institucion/minsa/noticias/31763-gestantes-adultos-mayores-y-personas-con-comorbilidad-deben-vacunarse-contra-la-influenza-estacional"]
