@@ -103,6 +103,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         apilar(s)
 
     simbolo = clasificar(req, s, texto, traza)
+    aclaracion = s.pop("aclaracion_temporal", None)     # solo vale para la respuesta de ESTE turno
     s["alarma_ultima"] = simbolo == "alarma"
     salida = paso(s, simbolo, traza)
 
@@ -151,7 +152,7 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
             traza.append("Sin conclusión: derivación segura por defecto (centro de salud)")
         return derivar(s, urg or "urgencia_media", traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, modo=req.vista)
 
-    return _avanzar_triaje(req, s, salida, prefijo_extra, traza)
+    return _avanzar_triaje(req, s, salida, prefijo_extra, traza, aclaracion)
 
 
 def _responder_centro(req: ChatRequest, s: dict, salida: str, anterior: str, traza: list[str]) -> ChatResponse | None:
@@ -206,9 +207,15 @@ def _corregir(s: dict, traza: list[str]) -> tuple[ChatResponse | None, str]:
     return None, f"Listo, quité «{nombre(correccion['id'])}». "
 
 
-def _avanzar_triaje(req: ChatRequest, s: dict, salida: str, prefijo_extra: str, traza: list[str]) -> ChatResponse:
+def _avanzar_triaje(req: ChatRequest, s: dict, salida: str, prefijo_extra: str, traza: list[str],
+                    aclaracion: dict | None = None) -> ChatResponse:
     """Tras una respuesta del triaje: tope de turnos, motor lógico y el paso siguiente (derivar si la urgencia es
-    alta, preguntar un candidato de alarma, hacer la siguiente pregunta del árbol o pedir confirmar el resumen)."""
+    alta, preguntar un candidato de alarma, hacer la siguiente pregunta del árbol o pedir confirmar el resumen).
+
+    `aclaracion` (temporalidad): {"id": síntoma, "texto": ...} reemplaza la pregunta de ese síntoma (no es un «no te
+    entendí»); con "id" None, su texto va antes de la pregunta («Entiendo que hubo fiebre hace 3 días. »)."""
+    if aclaracion and aclaracion["id"] is None:
+        prefijo_extra += aclaracion["texto"]
     # 3. Motor lógico + matriz como filtro previo
     s["confirmando"], s["correccion_modo"] = False, None
     s["turnos"] += 1
@@ -257,6 +264,8 @@ def _avanzar_triaje(req: ChatRequest, s: dict, salida: str, prefijo_extra: str, 
     traza.append(f"Árbol: siguiente pregunta → {prox}")
     prefijo = prefijo_extra + ("Perdona, no te entendí. " if salida == "repetir" else "")
     texto_pregunta, opciones = dialogo.pregunta_y_opciones(prox)
+    if aclaracion and aclaracion["id"] == prox:          # respuesta con tiempo pasado: se aclara, con los mismos botones
+        prefijo, texto_pregunta = prefijo_extra, aclaracion["texto"]
     return ChatResponse(estado=s["estado"], mensaje=prefijo + texto_pregunta, traza=traza, opciones=opciones)
 
 

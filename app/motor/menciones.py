@@ -10,6 +10,11 @@ def sin_tildes(s: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn").lower()
 
 
+def antecedente(nombre: str, tiempo: str | None) -> str:
+    """Síntoma que hubo y ya no hay («fiebre hace 3 días (ahora no)»): se muestra en el resumen, no entra a la lógica."""
+    return f"{nombre} {tiempo or 'antes'} (ahora no)"
+
+
 def detectar(texto: str) -> set[str]:
     """Detecta menciones en el texto por palabra completa, sin tildes ni mayúsculas."""
     if not texto:
