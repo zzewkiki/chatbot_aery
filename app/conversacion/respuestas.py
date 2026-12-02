@@ -114,6 +114,12 @@ NOMBRE_SERVICIO = {"emergencia": "emergencia", "emergencia_pediatrica": "emergen
 SERVICIOS_OCULTOS_PACIENTE = {"gastroenterologia", "infectologia"}
 
 
+def dato_contacto(valor: str | None) -> str | None:
+    """Dirección o teléfono para el mensaje: vacío o «por confirmar» no se muestran."""
+    texto = (valor or "").strip()
+    return texto if texto and texto.lower() != "por confirmar" else None
+
+
 def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
     """Calcula la ruta con la ubicación de ESTA petición (no se guarda) y devuelve el establecimiento."""
     nivel = (s["centro"] or {}).get("nivel") or s["nivel"] or "urgencia_media"
@@ -128,12 +134,13 @@ def mostrar_ruta(req: ChatRequest, s: dict, traza: list[str]) -> ChatResponse:
     partes: list[str] = []
     resultado = Resultado(urgencia=nivel, nota_seguro=plan["nota"])
     if ruta:
-        detalle = ", ".join(x for x in (ruta["direccion"], f"tel. {ruta['telefono']}" if ruta["telefono"] else None) if x)
+        direccion, telefono = dato_contacto(ruta["direccion"]), dato_contacto(ruta["telefono"])
+        detalle = ", ".join(x for x in (direccion, f"tel. {telefono}" if telefono else None) if x)
         srv = plan.get("servicio")
         srv_txt = ("atención por especialidad" if req.vista == "paciente" and srv in SERVICIOS_OCULTOS_PACIENTE
                    else NOMBRE_SERVICIO.get(srv or "", (srv or "").replace("_", " ")))
         dest_msg = f"{ruta['destino']} · servicio: {srv_txt}" if plan.get("es_aena") and srv else ruta["destino"]
-        partes.append(f"{que}: {dest_msg}, a unos {ruta['minutos']} min." + (f" {detalle}." if detalle else ""))
+        partes.append(f"{que}: {dest_msg}." + (f" {detalle}." if detalle else ""))
         resultado.establecimiento = EstablecimientoResultado(
             nombre=ruta["destino"], direccion=ruta["direccion"], telefono=ruta["telefono"], minutos=ruta["minutos"])
         if emergencia:

@@ -77,7 +77,6 @@ function dibujarRuta(ruta) {
   L.polyline(ruta.linea, { weight: 5, color: "#0E7C7B" }).addTo(capaRuta);
   const destino = ruta.puntos[ruta.puntos.length - 1];
   const popup = el("div", {}, el("b", { text: ruta.destino }),
-    el("br"), document.createTextNode(`${ruta.minutos} min aprox.`),
     dato(ruta.direccion) ? [el("br"), document.createTextNode(dato(ruta.direccion))] : null,
     telefonoReal(ruta.telefono) ? [el("br"), document.createTextNode(`Tel. ${telefonoReal(ruta.telefono)}`)] : null);
   L.marker([destino.lat, destino.lng]).bindPopup(popup).addTo(capaRuta);
@@ -206,7 +205,6 @@ function tarjetaEstablecimiento(est, urgencia, ruta) {
   if (urgencia === "urgencia_alta") acciones.append(botonSamu(false));
   return el("div", { className: "estab" },
     el("h3", { text: est.nombre }),
-    el("span", { className: "min", text: `≈ ${est.minutos} min` }),
     direccion ? el("span", { text: direccion }) : null,
     telefono ? el("span", {}, document.createTextNode("Tel. "), el("a", { text: telefono, attrs: { href: `tel:${telefonoLimpio(telefono)}` } })) : null,
     acciones);
