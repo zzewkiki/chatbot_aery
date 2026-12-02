@@ -21,7 +21,6 @@
     <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.3 10l12.6 2-12.6 2z" fill="currentColor"/></symbol>
     <symbol id="i-nueva" viewBox="0 0 24 24"><path d="M12 5V2L7 6.5 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z" fill="currentColor"/></symbol>
     <symbol id="i-mapa" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z" fill="currentColor"/></symbol>
-    <symbol id="i-razon" viewBox="0 0 24 24"><path d="M4 4h16v2H4zm0 5h10v2H4zm0 5h16v2H4zm0 5h10v2H4z" fill="currentColor"/></symbol>
     <symbol id="i-telefono" viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.4.55 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.2.2 2.3.55 3.4a1 1 0 0 1-.25 1z" fill="currentColor"/></symbol>
     <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></symbol>
     <symbol id="i-ubicacion" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
@@ -38,9 +37,6 @@
           <p class="estado"><span class="punto" aria-hidden="true"></span>En línea</p>
         </div>
       </div>
-      <button type="button" id="abrir-razonamiento" class="btn-cabecera">
-        <svg aria-hidden="true"><use href="#i-razon"/></svg><span>Ver razonamiento</span>
-      </button>
       <p class="aviso" role="note">Orientación, no diagnóstico · <a href="tel:106">SAMU 106</a></p>
     </header>
 
@@ -62,26 +58,16 @@
       </section>
 
       <div id="fondo-panel" class="fondo-panel" hidden></div>
-      <aside id="panel" class="panel" aria-label="Mapa y razonamiento">
+      <aside id="panel" class="panel" aria-label="Mapa">
         <div class="panel-cab">
-          <div class="pestanas" role="tablist" aria-label="Contenido del panel">
-            <button type="button" role="tab" id="tab-mapa" aria-controls="vista-mapa" aria-selected="true">
-              <svg aria-hidden="true"><use href="#i-mapa"/></svg>Mapa
-            </button>
-            <button type="button" role="tab" id="tab-razon" aria-controls="vista-razon" aria-selected="false" tabindex="-1">
-              <svg aria-hidden="true"><use href="#i-razon"/></svg>Cómo razonó el sistema
-            </button>
-          </div>
+          <h2 class="panel-titulo"><svg aria-hidden="true"><use href="#i-mapa"/></svg>Mapa</h2>
           <button type="button" id="cerrar-panel" class="btn-icono btn-cerrar" aria-label="Cerrar panel">
             <svg aria-hidden="true"><use href="#i-cerrar"/></svg>
           </button>
         </div>
-        <div id="vista-mapa" class="vista" role="tabpanel" aria-labelledby="tab-mapa">
+        <div id="vista-mapa" class="vista">
           <div id="mapa" class="mapa" role="region" aria-label="Mapa de la ruta"></div>
           <p class="leyenda">Ruta por calles (OpenStreetMap). Tiempos estimados sin tráfico. © colaboradores de OpenStreetMap.</p>
-        </div>
-        <div id="vista-razon" class="vista" role="tabpanel" aria-labelledby="tab-razon" hidden>
-          <div id="traza" class="traza"><p class="vacio">Aún no hay razonamiento. Cuéntame tus síntomas para empezar.</p></div>
         </div>
       </aside>
     </main>

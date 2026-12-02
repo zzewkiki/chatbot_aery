@@ -11,8 +11,6 @@ const ESCRITORIO = window.matchMedia("(min-width: 900px)");
 let sesion = crypto.randomUUID();
 let ocupado = false;                 // hay una petición en curso
 let posicion = null;                 // {lat, lng, precision}: exacta, solo para el mapa
-let historial = [];                  // razonamiento de cada respuesta
-let contadorRespuestas = 0;
 
 /** Crea un elemento: el([etiqueta], {className, text, attrs, on}, ...hijos). */
 function el(etiqueta, props = {}, ...hijos) {
@@ -88,29 +86,18 @@ function dibujarRuta(ruta) {
   mapa.fitBounds(limites, { padding: [30, 30] });
 }
 
-// ---------- panel: mapa y razonamiento ----------
+// ---------- panel: mapa ----------
 const panel = $("panel");
 let disparador = null;
 
-function seleccionarPestana(cual) {
-  const mapaActivo = cual === "mapa";
-  $("tab-mapa").setAttribute("aria-selected", String(mapaActivo));
-  $("tab-razon").setAttribute("aria-selected", String(!mapaActivo));
-  $("tab-mapa").tabIndex = mapaActivo ? 0 : -1;
-  $("tab-razon").tabIndex = mapaActivo ? -1 : 0;
-  $("vista-mapa").hidden = !mapaActivo;
-  $("vista-razon").hidden = mapaActivo;
-  if (mapaActivo && mapa) setTimeout(() => mapa.invalidateSize(), 60);
-}
-
-function abrirPanel(pestana, origen) {
-  seleccionarPestana(pestana);
+function abrirPanel(origen) {
+  if (mapa) setTimeout(() => mapa.invalidateSize(), 60);
   if (ESCRITORIO.matches) return;                      // en escritorio el panel siempre está a la vista
   disparador = origen || document.activeElement;
   panel.classList.add("abierto");
   $("fondo-panel").hidden = false;
-  if (pestana === "mapa" && mapa) setTimeout(() => mapa.invalidateSize(), 280);
-  $(pestana === "mapa" ? "tab-mapa" : "tab-razon").focus();
+  if (mapa) setTimeout(() => mapa.invalidateSize(), 280);
+  $("cerrar-panel").focus();
 }
 
 function cerrarPanel() {
@@ -119,72 +106,10 @@ function cerrarPanel() {
   if (disparador && document.contains(disparador)) disparador.focus(); else $("entrada").focus();
 }
 
-$("tab-mapa").addEventListener("click", () => seleccionarPestana("mapa"));
-$("tab-razon").addEventListener("click", () => seleccionarPestana("razon"));
-document.querySelector(".pestanas").addEventListener("keydown", (e) => {   // flechas entre pestañas (patrón ARIA)
-  if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-  const destino = $("tab-mapa").getAttribute("aria-selected") === "true" ? "razon" : "mapa";
-  seleccionarPestana(destino);
-  $(destino === "mapa" ? "tab-mapa" : "tab-razon").focus();
-});
-$("abrir-razonamiento").addEventListener("click", (e) => abrirPanel("razon", e.currentTarget));
 $("cerrar-panel").addEventListener("click", cerrarPanel);
 $("fondo-panel").addEventListener("click", cerrarPanel);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && panel.classList.contains("abierto")) cerrarPanel(); });
 ESCRITORIO.addEventListener("change", () => { panel.classList.remove("abierto"); $("fondo-panel").hidden = true; if (mapa) mapa.invalidateSize(); });
-
-// ---------- razonamiento: pasos numerados ----------
-const sinGuiones = (s) => s.replace(/_/g, " ");
-
-function formatearPaso(linea) {
-  let m = linea.match(/^([A-Z]+\d+): (.+?) → (\S+)\s+\(modus ponens\)(?: — (.+?))?(?: \[(.+)\])?$/);
-  if (m) {
-    const [, id, premisas, conclusion, explicacion, fuente] = m;
-    const formula = el("div", { className: "regla-formula" },
-      document.createTextNode(`si ${premisas.split(" ∧ ").map(sinGuiones).join(" ∧ ")} → `),
-      el("span", { className: "concl", text: sinGuiones(conclusion) }));
-    return [el("span", { className: "etq regla", text: `Regla ${id}` }), formula,
-            explicacion ? el("div", { className: "paso-expl", text: explicacion + (fuente ? ` (fuente: ${fuente})` : "") }) : null];
-  }
-  m = linea.match(/^Mealy: δ\((\w+), (\w+)\) = (\w+)\s+\/\s+λ = (\w+)(?:\s+\((.+)\))?$/);
-  if (m) {
-    const [, de, simbolo, a, salida, nota] = m;
-    return [el("span", { className: "etq mealy", text: "Estado" }),
-            el("div", { className: "paso-texto", text: `${de} → ${a} al recibir «${sinGuiones(simbolo)}», acción: ${sinGuiones(salida)}` }),
-            nota ? el("div", { className: "paso-expl", text: nota }) : null];
-  }
-  m = linea.match(/^Extractor \((.+?)\): presentes=\[(.*?)\] ausentes=\[(.*?)\](?: candidatos=\[(.*?)\])?$/);
-  if (m) {
-    const lista = (t) => t.replace(/'/g, "").split(", ").filter(Boolean).map(sinGuiones).join(", ") || "ninguno";
-    return [el("span", { className: "etq extractor", text: "Lo que entendí" }),
-            el("div", { className: "paso-texto", text: `En este mensaje: presentes: ${lista(m[2])}. Ausentes: ${lista(m[3])}.` + (m[4] ? ` Posible alarma por confirmar: ${lista(m[4])}.` : "") + ` (extractor: ${m[1]})` })];
-  }
-  const tipo = /^(Origen|Dijkstra|Ubicación|La calle|No hay camino)/.test(linea) ? ["ruta", "Ruta"]
-             : /^Corregí/.test(linea) ? ["ortografia", "Ortografía"]
-             : /^(Grupo de edad|Temperatura|Mensaje incompleto)/.test(linea) ? ["dato", "Lo que entendí"]
-             : /^(Mealy\+pila|Se deshizo|El usuario pide deshacer)/.test(linea) ? ["mealy", "Deshacer"]
-             : /^(Explicación|Corrección|Fin del interrogatorio|El usuario (confirma|quiere))/.test(linea) ? ["dato", "Diálogo"]
-             : /^(Seguro|Intersección|Urgencia alta)/.test(linea) ? ["seguro", "Seguro"] : ["paso", "Paso"];
-  const texto = tipo[0] === "seguro" ? linea.replace(/[\[\]']/g, "") : linea;        // sin corchetes ni comillas de Python
-  return [el("span", { className: `etq ${tipo[0]}`, text: tipo[1] }), el("div", { className: "paso-texto", text: texto })];
-}
-
-function renderizarTraza() {
-  const cont = $("traza");
-  cont.replaceChildren();
-  if (!historial.length) {
-    cont.append(el("p", { className: "vacio", text: "Aún no hay razonamiento. Cuéntame tus síntomas para empezar." }));
-    return;
-  }
-  [...historial].reverse().forEach((turno, i) => {          // lo más reciente primero y abierto: se ve sin desplazarse
-    const ultimo = i === 0;
-    const lista = el("ol", { className: "pasos" }, turno.lineas.map((l) => el("li", {}, el("div", { className: "paso-cuerpo" }, formatearPaso(l)))));
-    const detalles = el("details", { className: "turno" }, el("summary", { text: `Respuesta ${turno.n} · ${turno.hora}` }), lista);
-    if (ultimo) detalles.open = true;
-    cont.append(detalles);
-  });
-  cont.parentElement.scrollTop = 0;
-}
 
 // ---------- chat ----------
 const contMensajes = $("mensajes");
@@ -276,7 +201,7 @@ function botonSamu(grande) {
 function tarjetaEstablecimiento(est, urgencia, ruta) {
   const direccion = dato(est.direccion), telefono = telefonoReal(est.telefono);
   const acciones = el("div", { className: "acciones" });
-  if (ruta) acciones.append(el("button", { className: "btn", attrs: { type: "button" }, on: { click: (e) => { dibujarRuta(ruta); abrirPanel("mapa", e.currentTarget); } } }, icono("i-mapa"), document.createTextNode("Ver ruta")));
+  if (ruta) acciones.append(el("button", { className: "btn", attrs: { type: "button" }, on: { click: (e) => { dibujarRuta(ruta); abrirPanel(e.currentTarget); } } }, icono("i-mapa"), document.createTextNode("Ver ruta")));
   if (telefono) acciones.append(el("a", { className: "btn secundario", attrs: { href: `tel:${telefonoLimpio(telefono)}` } }, icono("i-telefono"), document.createTextNode("Llamar")));
   if (urgencia === "urgencia_alta") acciones.append(botonSamu(false));
   return el("div", { className: "estab" },
@@ -315,9 +240,6 @@ function mostrarRespuesta(d) {
   if (d.resultado) piezas.push(tarjetaResultado(d.resultado, d.ruta));
   if (d.mensaje) piezas.push(el("div", { className: `burbuja${d.estado === "ERROR" ? " error" : ""}` }, parrafos(d.mensaje)));
   agregarBot(piezas);
-  contadorRespuestas += 1;
-  historial.push({ n: contadorRespuestas, hora: hora(), lineas: d.traza || [] });
-  renderizarTraza();
   if (d.ruta) dibujarRuta(d.ruta);
   if (d.fuera_de_zona && posicion && mapa) mapa.setView([posicion.lat, posicion.lng], 12);   // el marcador sigue visible
   mostrarOpciones(d.opciones);
@@ -404,17 +326,14 @@ $("nueva").addEventListener("click", () => {
   ocupado = false;
   $("enviar").disabled = false;
   posicion = null;
-  historial = []; contadorRespuestas = 0;
   contMensajes.replaceChildren();
   escribiendo = null;
   capaRuta?.clearLayers(); capaUsuario?.clearLayers();
-  renderizarTraza();
   if (panel.classList.contains("abierto")) cerrarPanel();
   enviarMensaje({});
   $("entrada").focus();
 });
 
 iniciarMapa();
-seleccionarPestana("mapa");
 enviarMensaje({});
 $("entrada").focus();
