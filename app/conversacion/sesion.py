@@ -1,12 +1,9 @@
 """Estado de la conversación: constantes, sesiones en memoria, transición de Mealy y pila para deshacer."""
 import copy
-import logging
 import os
 from collections import defaultdict, deque
 
 from app.motor import fsm
-
-log = logging.getLogger("triaje")
 
 MAX_TURNOS = 12           # > altura total del árbol (11: 9 + 2 seguimientos): la conversación siempre termina (restricción I10)
 MAX_PETICIONES_MIN = 30   # por IP
