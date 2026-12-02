@@ -26,7 +26,7 @@ def establecimientos_del_nivel(nivel: str) -> dict[str, dict]:
 
 def _resultado(ruta=None, fuera=False, traza=None, establecimientos=None, explicacion="", nota=None) -> dict:
     return {"ruta": ruta, "fuera_de_zona": fuera, "traza": traza or [], "establecimientos": establecimientos or [],
-            "explicacion": explicacion, "nota": nota}
+            "explicacion": explicacion, "nota": nota, "ruta_aena": None, "diferencia_min": None}
 
 
 def _ficha(e: dict) -> dict:
@@ -99,7 +99,7 @@ def _ruta_por_calles(red: red_vial.Red, destinos: dict, origen: tuple[float, flo
     }
     traza.append(f"Origen: esquina más cercana a tu ubicación (a {round(metros)} m) → "
                  f"Dijkstra sobre {miles(len(red.nodos))} nodos → {e['nombre']}, {minutos_aprox} min")
-    return _resultado(ruta=ruta, traza=traza)
+    return {**_resultado(ruta=ruta, traza=traza), "minutos_exactos": minutos}   # sin redondear, para comparar rutas
 
 
 def _adaptar_distritos(ruta: dict) -> dict:
@@ -148,6 +148,20 @@ def _respaldo_distritos_ampliado(lat: float, lng: float, destinos: dict) -> dict
     return _resultado(ruta=ruta, traza=[f"Ubicación → vértice u → Dijkstra → {ruta['destino']} ({ruta['minutos']} min)"])
 
 
+def _agregar_alternativa_aena(res: dict, red: red_vial.Red, sedes_24h: dict, origen: tuple[float, float]) -> None:
+    """Emergencia cuya ruta más rápida NO va a una sede æna: agrega SIEMPRE la sede æna 24 h más rápida
+    (salvo que no haya camino por calles a ninguna).
+
+    Las sedes 24 h son un subconjunto de los destinos de la ruta principal, así que su mínimo nunca es menor:
+    tiempo(principal) ≤ tiempo(æna). Se comparan los minutos sin redondear."""
+    alt = _ruta_por_calles(red, sedes_24h, origen)
+    if not alt or alt["ruta"] is None:
+        return
+    diferencia = alt["minutos_exactos"] - res["minutos_exactos"]
+    res["ruta_aena"], res["diferencia_min"] = alt["ruta"], diferencia
+    res["traza"].append(f"Alternativa æna: {alt['ruta']['destino']}, +{diferencia:.1f} min respecto a la más rápida")
+
+
 def _planificar_clinica(nivel: str, lat: float | None, lng: float | None, cuadro: str | None, grupo: str | None) -> dict:
     sedes_dict = cargar("sedes_aena")["establecimientos"]
     srv_usado = next((s for s in servicios.cadena_servicios(nivel, cuadro, grupo) if servicios.sedes_elegibles(s, nivel)), None)
@@ -176,6 +190,8 @@ def _planificar_clinica(nivel: str, lat: float | None, lng: float | None, cuadro
     res["traza"] = traza + res["traza"] + ([f"Sede AENA asignada: {res['ruta']['destino']}"] if gano_aena else [])
     res["traza_tecnica"] = [f"Modo clínica: {motivo_asig}"] if gano_aena else []
     res["servicio"], res["es_aena"] = (srv_usado, True) if gano_aena else (None, False)
+    if emergencia and not gano_aena and "minutos_exactos" in res:   # solo si la principal también salió de la red de calles
+        _agregar_alternativa_aena(res, red, aena_dests, (lat, lng))
     res["explicacion"], res["nota"] = explicacion, nota
     if res["ruta"] is None:
         res["establecimientos"] = rec
@@ -184,8 +200,9 @@ def _planificar_clinica(nivel: str, lat: float | None, lng: float | None, cuadro
 
 def planificar(nivel: str, lat: float | None, lng: float | None, seguro: str | None = None,
                clinica: bool = False, cuadro: str | None = None, grupo: str | None = None) -> dict:
-    """Devuelve {"ruta", "fuera_de_zona", "traza", "establecimientos", "explicacion", "nota"}.
+    """Devuelve {"ruta", "fuera_de_zona", "traza", "establecimientos", "explicacion", "nota", "ruta_aena", "diferencia_min"}.
 
+    `ruta_aena` (solo modo clínica y urgencia alta): la sede æna 24 h, si la ruta principal va a otro establecimiento.
     `ruta` es None si no hay ruta; entonces `establecimientos` trae la recomendación (los destinos)."""
     if clinica:
         return _planificar_clinica(nivel, lat, lng, cuadro, grupo)

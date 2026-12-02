@@ -1,9 +1,10 @@
 {
-  "_nota": "Zona de cobertura del sistema. Todo lo que dependa de la zona (descarga de la red vial, fuera de zona, pruebas) lee este archivo: no hay números fijos en el código. 'max_distancia_establecimiento_nodo_m': un establecimiento a más de esto de su calle más cercana es un error de datos (revisar sus coordenadas). 'puntos_de_control' son los lugares que la zona debe cubrir como mínimo; el script de descarga y las pruebas comprueban que cada uno esté dentro del radio y a menos de 'umbral_fuera_de_zona_m' de una calle.",
+  "_nota": "Zona de cobertura del sistema. Todo lo que dependa de la zona (descarga de la red vial, fuera de zona, pruebas) lee este archivo: no hay números fijos en el código. 'max_distancia_establecimiento_nodo_m': un establecimiento a más de esto de su calle más cercana es un error de datos (revisar sus coordenadas). 'lejana_aena_min': en emergencia (modo clínica) la sede æna siempre se muestra como segunda opción; si tarda más de estos minutos que la más rápida, el mensaje avisa que queda bastante más lejos. 'puntos_de_control' son los lugares que la zona debe cubrir como mínimo; el script de descarga y las pruebas comprueban que cada uno esté dentro del radio y a menos de 'umbral_fuera_de_zona_m' de una calle.",
   "centro": {"lat": -12.070, "lng": -77.050},
   "radio_m": 9000,
   "umbral_fuera_de_zona_m": 1500,
   "max_distancia_establecimiento_nodo_m": 150,
+  "lejana_aena_min": 10,
   "puntos_de_control": [
     {"nombre": "Ciudad Universitaria de la UNMSM", "lat": -12.056,  "lng": -77.084},
     {"nombre": "Cercado de Lima",                  "lat": -12.0464, "lng": -77.0428},

@@ -68,7 +68,7 @@ def test_b_media_gastroenteritis_adulto_san_miguel_servicio_en_tecnica(monkeypat
     r_ruta = enviar(s, "", punto=SAN_MIGUEL, vista="tecnica")
     assert r_ruta["ruta"] is not None
     assert r_ruta["ruta"]["destino"] == "Clínica AENA - Sede San Miguel"
-    assert "Clínica AENA - Sede San Miguel · servicio: gastroenterología" in r_ruta["mensaje"]
+    assert "Centro de salud más cercano: æna San Miguel · servicio: gastroenterología." in r_ruta["mensaje"]
     assert any("gastroenterologia" in l for l in r_ruta["traza"])
 
 

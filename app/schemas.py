@@ -114,6 +114,7 @@ class ChatResponse(BaseModel):
     cuadros: list[str] = []
     traza: list[str] = []
     ruta: Ruta | None = None
+    ruta_aena: Ruta | None = None                 # emergencia en modo clínica: segunda opción, la sede æna con emergencia 24 h
     fuera_de_zona: bool = False                   # la ubicación está fuera de la zona cubierta
     establecimientos: list[Establecimiento] = []  # sin ruta: la recomendación (los destinos adecuados)
     opciones: list[Opcion] = []                   # botones de respuesta rápida
