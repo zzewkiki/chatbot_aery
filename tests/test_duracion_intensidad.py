@@ -84,7 +84,7 @@ def test_con_fiebre_se_pregunta_desde_cuando_con_tres_opciones():
     while sesiones[sesion]["pendiente"] != "duracion_fiebre":
         p = sesiones[sesion]["pendiente"]
         r = enviar(sesion, "Persona de 18 a 59 años" if p == "grupo_edad" else "no")
-    assert r["mensaje"] == "¿Desde cuándo tienes fiebre?" and etiquetas(r) == ["Hoy", "1 a 3 días", "Más de 3 días"]
+    assert r["mensaje"] == "¿Desde cuándo hay fiebre?" and etiquetas(r) == ["Hoy", "1 a 3 días", "Más de 3 días"]
 
 
 def test_la_duracion_se_pregunta_despues_de_la_alarma_y_los_factores():

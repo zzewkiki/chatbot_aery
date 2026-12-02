@@ -46,7 +46,7 @@ def test_responder_si_por_error_deshacer_repite_la_misma_pregunta_y_el_sintoma_d
     r = enviar(sesion, "Me equivoqué")                        # deshace «no» a dolor_pecho
     assert sesiones[sesion]["pendiente"] == q and "dolor_pecho" not in sesiones[sesion]["ausentes"]
     assert "Sin problema, volvamos atrás." in r["mensaje"]
-    assert r["mensaje"].endswith("¿Sientes dolor u opresión en el pecho?")
+    assert r["mensaje"].endswith("¿Hay dolor u opresión en el pecho?")
     assert etiquetas(r) == ["Sí", "No"]
 
 
@@ -58,7 +58,7 @@ def test_un_si_por_error_se_deshace_y_el_sintoma_no_queda():
     assert r["urgencia"] == "urgencia_alta" and "dolor_pecho" in sesiones[sesion]["presentes"]
     r = enviar(sesion, "Me equivoqué")
     assert "dolor_pecho" not in sesiones[sesion]["presentes"] and sesiones[sesion]["pendiente"] == "dolor_pecho"
-    assert r["mensaje"].splitlines()[-1] == "¿Sientes dolor u opresión en el pecho?"
+    assert r["mensaje"].splitlines()[-1] == "¿Hay dolor u opresión en el pecho?"
     assert r["estado"] == "TRIAJE" and r["urgencia"] is None
 
 
