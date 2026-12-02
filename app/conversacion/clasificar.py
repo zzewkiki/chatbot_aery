@@ -82,6 +82,19 @@ def deducir_edad(s: dict, texto: str, traza: list[str]) -> bool:
     return True
 
 
+def _embarazo_no_aplica(s: dict, texto: str, pendiente: str | None, grupo_antes: str | None, traza: list[str]) -> None:
+    """No se pregunta embarazo si la edad exacta que fijó el grupo en ESTE mensaje es menor de 12 años, o si el texto
+    indica sexo masculino. Los grupos de edad no cambian: solo se agrega 'embarazo' a no_aplica."""
+    if "embarazo" in s["no_aplica"] | s["presentes"] | s["ausentes"]:
+        return
+    fijo_grupo = grupo_antes is None and s["grupo"] is not None
+    edad_meses = edad.edad_exacta_en_meses(texto, en_pregunta=pendiente == "grupo_edad") if fijo_grupo else None
+    motivo = edad.motivo_sin_embarazo(texto, edad_meses)
+    if motivo:
+        s["no_aplica"].add("embarazo")
+        traza.append(f"No se preguntará embarazo: {motivo}")
+
+
 def _es_boton_correccion(s: dict, texto: str) -> bool:
     """True si el texto es exactamente la etiqueta de un botón de corrección del resumen."""
     normal = normalizar(texto).strip()
@@ -169,6 +182,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
 
     # Síntomas, edad y respuestas a las preguntas del triaje
     pendiente = s["pendiente"]    # se guarda antes de limpiarlo, para evaluar la alarma de ESTE mensaje
+    grupo_antes = s["grupo"]
     alarmas_antes = s["presentes"] & ids_alarma()
     es_candidato_actual = s.get("candidato_alarma") and s["candidato_alarma"] == pendiente
     otros = (extr.presentes | extr.ausentes | extr.candidatos | pospuestos) - {pendiente}
@@ -181,6 +195,7 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
     if pospuestos and "aclaracion_temporal" not in s:
         s["aclaracion_temporal"] = {"id": None, "texto": dialogo.texto_antecedente(pospuestos, temp.tiempo)}
     con_edad = deducir_edad(s, texto, traza)
+    _embarazo_no_aplica(s, texto, pendiente, grupo_antes, traza)
     if temp.sintomas_pasados or s.get("aclaracion_temporal"):
         # el mensaje habla del pasado: no se deducen temperatura ni duración (nunca fiebre_persistente desde «hace N días»)
         traza.append("Temporalidad: el mensaje habla del pasado; no se deducen temperatura ni duración")
