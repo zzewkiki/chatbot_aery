@@ -131,6 +131,31 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
                        motivo=motivo, modo=req.vista)
 
     # Consulta de un establecimiento: seguro → ubicación → ruta
+    respuesta = _responder_centro(req, s, salida, anterior, traza)
+    if respuesta is not None:
+        return respuesta
+
+    prefijo_extra = ""
+    if salida == "corregir":
+        respuesta, prefijo_extra = _corregir(s, traza)
+        if respuesta is not None:
+            return respuesta
+    if salida == "concluir":
+        # confirmado: ahora sí se concluye con lo que hay (la transición (TRIAJE, confirmar) ya llevó a DERIVACION)
+        s["confirmando"], s["correccion_modo"] = False, None
+        hechos, pasos, iters = inferencia.inferir(inferencia.literales(s["presentes"], s["ausentes"]))
+        traza += pasos
+        traza.append(f"Inferencia final terminó en {iters} iteraciones")
+        urg = inferencia.urgencia(hechos)
+        if urg is None:
+            traza.append("Sin conclusión: derivación segura por defecto (centro de salud)")
+        return derivar(s, urg or "urgencia_media", traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, modo=req.vista)
+
+    return _avanzar_triaje(req, s, salida, prefijo_extra, traza)
+
+
+def _responder_centro(req: ChatRequest, s: dict, salida: str, anterior: str, traza: list[str]) -> ChatResponse | None:
+    """Consulta de un establecimiento: seguro → ubicación → ruta. None si la salida no es de esta consulta."""
     if salida in ("pedir_seguro", "pedir_ubicacion") and anterior not in ("SEGURO", "UBICACION"):
         iniciar_centro(s, anterior, traza)
     if salida == "pedir_seguro":
@@ -152,40 +177,38 @@ def _procesar(req: ChatRequest, nueva_consulta: bool = False) -> ChatResponse:
         return ChatResponse(estado=s["estado"], traza=traza,
                             mensaje="Entendido. Si luego necesitas un centro de salud, escribe «centro de salud cercano». "
                                     "Cuídate y vigila tus síntomas.")
+    return None
 
-    prefijo_extra = ""
-    if salida == "corregir":
-        correccion, s["correccion"] = s["correccion"] or {"tipo": "mostrar"}, None
-        if correccion["tipo"] == "mostrar":
-            if s["correcciones"] >= dialogo.MAX_CORRECCIONES:
-                traza.append(f"Ya se corrigió {s['correcciones']} veces: no se ofrecen más correcciones")
-                return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_confirmar(False),
-                                    mensaje="Ya corregimos varias veces. Si algo no calza, empieza una «Nueva consulta»; "
-                                            "si no, confirma. " + dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s),
-                                                                                        menciones=s.get("menciones")))
-            s["correccion_modo"] = "elegir"
-            return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_quitar(s["presentes"]),
-                                mensaje="¿Qué quieres corregir?")
-        s["correcciones"] += 1
-        s["confirmando"], s["correccion_modo"] = False, None
-        if correccion["tipo"] == "agregar":
-            s["aclaracion"] = "agregar"
-            traza.append("Corrección: el usuario agregará otro síntoma")
-            return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_aclarar("agregar"),
-                                mensaje=dialogo.MENSAJE_ACLARAR["agregar"])
-        quitar_sintoma(s, correccion["id"], traza)
-        prefijo_extra = f"Listo, quité «{nombre(correccion['id'])}». "
-    if salida == "concluir":
-        # confirmado: ahora sí se concluye con lo que hay (la transición (TRIAJE, confirmar) ya llevó a DERIVACION)
-        s["confirmando"], s["correccion_modo"] = False, None
-        hechos, pasos, iters = inferencia.inferir(inferencia.literales(s["presentes"], s["ausentes"]))
-        traza += pasos
-        traza.append(f"Inferencia final terminó en {iters} iteraciones")
-        urg = inferencia.urgencia(hechos)
-        if urg is None:
-            traza.append("Sin conclusión: derivación segura por defecto (centro de salud)")
-        return derivar(s, urg or "urgencia_media", traza, cuadros=inferencia.cuadros(hechos), hechos=hechos, modo=req.vista)
 
+def _corregir(s: dict, traza: list[str]) -> tuple[ChatResponse | None, str]:
+    """«Corregir» en el resumen: muestra qué se puede corregir, pide el síntoma que falta o quita el elegido.
+
+    Devuelve (respuesta, "") si hay que responder ya, o (None, prefijo) si se quitó un síntoma y sigue el triaje."""
+    correccion, s["correccion"] = s["correccion"] or {"tipo": "mostrar"}, None
+    if correccion["tipo"] == "mostrar":
+        if s["correcciones"] >= dialogo.MAX_CORRECCIONES:
+            traza.append(f"Ya se corrigió {s['correcciones']} veces: no se ofrecen más correcciones")
+            return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_confirmar(False),
+                                mensaje="Ya corregimos varias veces. Si algo no calza, empieza una «Nueva consulta»; "
+                                        "si no, confirma. " + dialogo.texto_resumen(s["presentes"], s["ausentes"], resumen_grupo(s),
+                                                                                    menciones=s.get("menciones"))), ""
+        s["correccion_modo"] = "elegir"
+        return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_quitar(s["presentes"]),
+                            mensaje="¿Qué quieres corregir?"), ""
+    s["correcciones"] += 1
+    s["confirmando"], s["correccion_modo"] = False, None
+    if correccion["tipo"] == "agregar":
+        s["aclaracion"] = "agregar"
+        traza.append("Corrección: el usuario agregará otro síntoma")
+        return ChatResponse(estado=s["estado"], traza=traza, opciones=dialogo.opciones_aclarar("agregar"),
+                            mensaje=dialogo.MENSAJE_ACLARAR["agregar"]), ""
+    quitar_sintoma(s, correccion["id"], traza)
+    return None, f"Listo, quité «{nombre(correccion['id'])}». "
+
+
+def _avanzar_triaje(req: ChatRequest, s: dict, salida: str, prefijo_extra: str, traza: list[str]) -> ChatResponse:
+    """Tras una respuesta del triaje: tope de turnos, motor lógico y el paso siguiente (derivar si la urgencia es
+    alta, preguntar un candidato de alarma, hacer la siguiente pregunta del árbol o pedir confirmar el resumen)."""
     # 3. Motor lógico + matriz como filtro previo
     s["confirmando"], s["correccion_modo"] = False, None
     s["turnos"] += 1

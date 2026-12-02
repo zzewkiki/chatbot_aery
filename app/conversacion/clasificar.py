@@ -2,7 +2,7 @@
 from app.datos import ids_alarma, lexico, preguntas_especiales
 from app.motor import dialogo, edad, extractor, medidas, menciones, preguntas, seguros
 from app.motor.extractor_keywords import es_si, normalizar
-from app.schemas import ChatRequest
+from app.schemas import ChatRequest, Extraccion
 
 
 def aplicar_grupo(s: dict, gid: str, traza: list[str], motivo: str) -> None:
@@ -134,26 +134,12 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
 
     # (b) En DERIVACION o UBICACION: no se preguntan candidatos
     if estado not in ("DERIVACION", "UBICACION") and extr.candidatos and not _es_boton_correccion(s, texto):
-        for c in sorted(extr.candidatos):
-            if c not in s["presentes"] and c not in s["ausentes"] and c not in s.setdefault("candidatos", []):
-                s["candidatos"].append(c)
-                traza.append(f"Candidato de alarma detectado: {c} (se preguntará)")
+        _encolar_candidatos(s, extr, traza)
 
     if estado == "SEGURO" and not alarma:
-        sid = seguros.reconocer(texto)
-        if sid:
-            s["seguro"], s["seguro_intentos"] = sid, 0
-            traza.append(f"Seguro reconocido: {sid}")
-            return "seguro"
-        if seguros.pide_centro(texto):
-            return "buscar_centro"
-        if not con_sintomas:
-            s["seguro_intentos"] += 1
-            if s["seguro_intentos"] >= 2:
-                s["seguro"] = "no_se"
-                traza.append("No reconocí el seguro dos veces: se asume 'no sé'")
-                return "seguro"
-            return "invalido"
+        simbolo = _clasificar_seguro(s, texto, con_sintomas, traza)
+        if simbolo:
+            return simbolo
     if estado in ("SEGURO", "UBICACION") and con_sintomas and not alarma and s["retorno"]:
         # llegaron síntomas en mitad del triaje: se cancela la consulta del centro y se sigue con el triaje
         s["estado"], s["retorno"], s["centro"] = "TRIAJE", False, None
@@ -170,13 +156,9 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
 
     # Oferta de un centro de salud (urgencia baja): sí / no
     if s["oferta"] and not alarma:
-        r = es_si(texto)
-        if r is not None:
-            s["oferta"] = False
-            traza.append(f"Respuesta a la oferta de un centro de salud: {'sí' if r else 'no'}")
-            if r:
-                return "seguro" if s["seguro"] else "buscar_centro"
-            return "respuesta"
+        simbolo = _responder_oferta(s, texto, traza)
+        if simbolo:
+            return simbolo
 
     # El usuario pide un establecimiento ("¿dónde me atiendo?", "hospital cerca"...)
     if not alarma and seguros.pide_centro(texto):
@@ -185,9 +167,76 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
 
     # Síntomas, edad y respuestas a las preguntas del triaje
     pendiente = s["pendiente"]    # se guarda antes de limpiarlo, para evaluar la alarma de ESTE mensaje
-    contestada, alarma_respuesta = False, False
     alarmas_antes = s["presentes"] & ids_alarma()
     es_candidato_actual = s.get("candidato_alarma") and s["candidato_alarma"] == pendiente
+    contestada, alarma_respuesta = _responder_pendiente(s, pendiente, texto, traza, alarmas_antes, es_candidato_actual)
+    if contestada:
+        s["pendiente"] = None
+    s["presentes"] |= extr.presentes
+    s["ausentes"] = (s["ausentes"] | extr.ausentes) - s["presentes"]
+    con_edad = deducir_edad(s, texto, traza)
+    con_medidas = deducir_medidas(s, texto, traza)
+    if alarma or alarma_respuesta:
+        return "alarma"
+    if contestada:
+        return "respuesta"
+    if con_sintomas or con_edad or con_medidas or (estado not in ("DERIVACION", "UBICACION") and s.get("candidatos") and not es_candidato_actual):
+        s["aclaracion"] = None
+        return "sintomas"
+
+    # Mensaje incompleto: dice que algo le pasa pero no qué ("tengo dolor", "me siento mal", «Otro síntoma»)
+    if estado in ("SALUDO", "TRIAJE", "ERROR", "DERIVACION"):
+        simbolo = _clasificar_incompleto(s, texto, traza)
+        if simbolo:
+            return simbolo
+    return "invalido"
+
+
+def _encolar_candidatos(s: dict, extr: Extraccion, traza: list[str]) -> None:
+    """Encola los candidatos de alarma del mensaje que aún no se conocen, para preguntarlos uno por uno."""
+    for c in sorted(extr.candidatos):
+        if c not in s["presentes"] and c not in s["ausentes"] and c not in s.setdefault("candidatos", []):
+            s["candidatos"].append(c)
+            traza.append(f"Candidato de alarma detectado: {c} (se preguntará)")
+
+
+def _clasificar_seguro(s: dict, texto: str, con_sintomas: bool, traza: list[str]) -> str | None:
+    """Respuesta a «¿qué seguro tienes?». None si el mensaje trae síntomas y hay que seguir clasificándolo."""
+    sid = seguros.reconocer(texto)
+    if sid:
+        s["seguro"], s["seguro_intentos"] = sid, 0
+        traza.append(f"Seguro reconocido: {sid}")
+        return "seguro"
+    if seguros.pide_centro(texto):
+        return "buscar_centro"
+    if not con_sintomas:
+        s["seguro_intentos"] += 1
+        if s["seguro_intentos"] >= 2:
+            s["seguro"] = "no_se"
+            traza.append("No reconocí el seguro dos veces: se asume 'no sé'")
+            return "seguro"
+        return "invalido"
+    return None
+
+
+def _responder_oferta(s: dict, texto: str, traza: list[str]) -> str | None:
+    """Sí / no a la oferta de un centro de salud (urgencia baja). None si no es un sí ni un no."""
+    r = es_si(texto)
+    if r is not None:
+        s["oferta"] = False
+        traza.append(f"Respuesta a la oferta de un centro de salud: {'sí' if r else 'no'}")
+        if r:
+            return "seguro" if s["seguro"] else "buscar_centro"
+        return "respuesta"
+    return None
+
+
+def _responder_pendiente(s: dict, pendiente: str | None, texto: str, traza: list[str], alarmas_antes: set[str],
+                         es_candidato_actual) -> tuple[bool, bool]:
+    """Aplica la respuesta a la pregunta pendiente, con los reintentos ante una respuesta ambigua.
+
+    Devuelve (contestada, alarma_respuesta): si quedó respondida y si ESTE mensaje dio un signo de alarma."""
+    contestada, alarma_respuesta = False, False
     if pendiente in preguntas_especiales():
         contestada = responder_especial(s, pendiente, texto, traza)
         alarma_respuesta = bool((s["presentes"] & ids_alarma()) - alarmas_antes)      # p. ej. «Fuerte y no se me pasa»
@@ -241,27 +290,16 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
             else:
                 traza.append(f"Respuesta ambigua a '{pendiente}': repetición {intentos}/2")
                 contestada = False
-    if contestada:
-        s["pendiente"] = None
-    s["presentes"] |= extr.presentes
-    s["ausentes"] = (s["ausentes"] | extr.ausentes) - s["presentes"]
-    con_edad = deducir_edad(s, texto, traza)
-    con_medidas = deducir_medidas(s, texto, traza)
-    if alarma or alarma_respuesta:
-        return "alarma"
-    if contestada:
-        return "respuesta"
-    if con_sintomas or con_edad or con_medidas or (estado not in ("DERIVACION", "UBICACION") and s.get("candidatos") and not es_candidato_actual):
-        s["aclaracion"] = None
-        return "sintomas"
+    return contestada, alarma_respuesta
 
-    # Mensaje incompleto: dice que algo le pasa pero no qué ("tengo dolor", "me siento mal", «Otro síntoma»)
-    if estado in ("SALUDO", "TRIAJE", "ERROR", "DERIVACION"):
-        tipo = "libre" if dialogo.es_otro(texto) else dialogo.tipo_incompleto(texto)
-        if tipo is None and s["aclaracion"] in ("donde", "que", "agregar"):
-            tipo = s["aclaracion"]                       # sigue aclarando: se repite la misma pregunta
-        if tipo:
-            s["aclaracion"] = tipo
-            traza.append(f"Mensaje incompleto: se pregunta {dialogo.MENSAJE_ACLARAR[tipo]!r}")
-            return "incompleto"
-    return "invalido"
+
+def _clasificar_incompleto(s: dict, texto: str, traza: list[str]) -> str | None:
+    """Mensaje incompleto: pide aclarar dónde o qué le pasa. None si no es un mensaje incompleto."""
+    tipo = "libre" if dialogo.es_otro(texto) else dialogo.tipo_incompleto(texto)
+    if tipo is None and s["aclaracion"] in ("donde", "que", "agregar"):
+        tipo = s["aclaracion"]                       # sigue aclarando: se repite la misma pregunta
+    if tipo:
+        s["aclaracion"] = tipo
+        traza.append(f"Mensaje incompleto: se pregunta {dialogo.MENSAJE_ACLARAR[tipo]!r}")
+        return "incompleto"
+    return None
