@@ -43,7 +43,7 @@
       <div class="ancho portada-in">
         <div class="portada-texto">
           <h1>¿Te sientes mal y no sabes qué hacer?</h1>
-          <p class="entrada">Cuéntale tus síntomas a æry. Te hace preguntas cortas, te dice qué tan urgente es y te muestra la ruta al centro de salud más cercano según tu seguro.</p>
+          <p class="entrada">Cuéntale tus síntomas a æry. Te hace preguntas cortas, te dice qué tan urgente es y te muestra la ruta a la sede de æna o al centro de salud que te corresponde.</p>
           <div class="acciones">
             <button type="button" class="boton boton-fuerte" data-abrir-chat>Hablar con æry</button>
             <a href="#sedes" class="boton boton-claro">Ver sedes</a>
@@ -113,9 +113,8 @@
           <li><strong>Medicina general</strong><span>Primera consulta y chequeos</span></li>
           <li><strong>Pediatría</strong><span>Bebés, niños y adolescentes</span></li>
           <li><strong>Gastroenterología</strong><span>Estómago e intestinos</span></li>
-          <li><strong>Cardiología</strong><span>Corazón y presión arterial</span></li>
-          <li><strong>Ginecología</strong><span>Salud de la mujer y embarazo</span></li>
-          <li><strong>Traumatología</strong><span>Huesos, músculos y lesiones</span></li>
+          <li><strong>Infectología</strong><span>Infecciones y fiebres que no ceden</span></li>
+          <li><strong>Emergencia pediátrica</strong><span>Urgencias de niños y adolescentes</span></li>
         </ul>
         </div>
       </div>
@@ -132,35 +131,35 @@
         </div>
         <div class="sedes">
           <article class="sede-ficha">
-            <h3>æna Miraflores</h3>
-            <p class="direccion">Miraflores, Lima</p>
+            <h3>æna Pueblo Libre</h3>
+            <p class="direccion">Pueblo Libre, Lima</p>
             <p class="emergencia si">Emergencia 24 horas</p>
             <ul class="servicios">
-              <li>Medicina general</li><li>Pediatría</li><li>Cardiología</li><li>Gastroenterología</li>
+              <li>Emergencia pediátrica</li><li>Medicina general</li><li>Pediatría</li><li>Infectología</li>
             </ul>
           </article>
           <article class="sede-ficha">
-            <h3>æna San Isidro</h3>
-            <p class="direccion">San Isidro, Lima</p>
+            <h3>æna San Miguel</h3>
+            <p class="direccion">San Miguel, Lima</p>
             <p class="emergencia si">Emergencia 24 horas</p>
             <ul class="servicios">
-              <li>Medicina general</li><li>Ginecología</li><li>Traumatología</li>
+              <li>Medicina general</li><li>Pediatría</li><li>Gastroenterología</li><li>Infectología</li>
             </ul>
           </article>
           <article class="sede-ficha">
-            <h3>æna Callao</h3>
-            <p class="direccion">Bellavista, Callao</p>
-            <p class="emergencia si">Emergencia 24 horas</p>
-            <ul class="servicios">
-              <li>Medicina general</li><li>Pediatría</li><li>Traumatología</li>
-            </ul>
-          </article>
-          <article class="sede-ficha">
-            <h3>æna Surco</h3>
-            <p class="direccion">Santiago de Surco, Lima</p>
+            <h3>æna Jesús María</h3>
+            <p class="direccion">Jesús María, Lima</p>
             <p class="emergencia no">Sin emergencia</p>
             <ul class="servicios">
               <li>Medicina general</li><li>Pediatría</li>
+            </ul>
+          </article>
+          <article class="sede-ficha">
+            <h3>æna Breña</h3>
+            <p class="direccion">Breña, Lima</p>
+            <p class="emergencia no">Sin emergencia</p>
+            <ul class="servicios">
+              <li>Medicina general</li>
             </ul>
           </article>
         </div>
@@ -188,6 +187,6 @@
     </div>
   </footer>
 
-  <script src="/static/widget.js" data-evitar=".cabecera" defer></script>
+  <script src="/static/widget.js" data-evitar=".cabecera" data-url="/asistente?embed=1" defer></script>
 </body>
 </html>

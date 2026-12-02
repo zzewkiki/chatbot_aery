@@ -61,7 +61,7 @@ def test_la_sintaxis_del_js_es_valida():
 def test_el_servidor_entrega_los_archivos_del_front():
     for ruta in ("/", "/static/app.js", "/static/estilos.css"):
         assert cliente.get(ruta).status_code == 200
-    assert "estilos.css" in cliente.get("/").text
+    assert "estilos.css" in cliente.get("/asistente").text
 
 
 def test_el_contrato_publica_opciones_y_resultado():
@@ -79,3 +79,9 @@ def test_la_respuesta_trae_todo_lo_que_la_tarjeta_necesita():
     res = r["resultado"]
     assert {"cuadro", "cie10", "urgencia", "cuidados", "volver_si", "establecimiento", "nota_seguro"} == set(res)
     assert all(isinstance(o["etiqueta"], str) and o["accion"] in ("enviar", "ubicacion", "sin_ubicacion", "deshacer", "por_que") for o in r["opciones"])
+
+
+def test_la_raiz_es_el_portal_de_la_clinica():
+    r = cliente.get("/")
+    assert r.status_code == 200
+    assert "widget.js" in r.text

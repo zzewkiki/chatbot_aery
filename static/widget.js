@@ -3,7 +3,7 @@
   if (window.aenaChat) return;
 
   var script = document.currentScript;
-  var URL_CHAT = (script && script.dataset.url) || "/";
+  var URL_CHAT = (script && script.dataset.url) || "/asistente";
   var SELECTOR_EVITAR = (script && script.dataset.evitar) || "";
   var CLAVE_AVISO = "aena-aviso-visto";
 
