@@ -136,6 +136,11 @@ def clasificar(req: ChatRequest, s: dict, texto: str, traza: list[str]) -> str:
         traza.append("Ubicación recibida sin haberla pedido: se ignora")
     if not texto:
         return "vacio"
+    if dialogo.es_saludo(texto) and estado in ("SALUDO", "ERROR") and not s["pendiente"]:
+        # «hola» como mensaje completo, sin una pregunta pendiente: igual que un mensaje vacío (saludo y atajos).
+        # Con una pregunta pendiente no cambia nada: una alarma sigue contando la respuesta como ambigua.
+        traza.append("Saludo: se responde como a un mensaje vacío")
+        return "vacio"
 
     s.setdefault("menciones", set()).update(menciones.detectar(texto))
 
@@ -367,6 +372,10 @@ def _clasificar_incompleto(s: dict, texto: str, traza: list[str]) -> str | None:
     tipo = "libre" if dialogo.es_otro(texto) else dialogo.tipo_incompleto(texto)
     if tipo is None and s["aclaracion"] in ("donde", "que", "agregar"):
         tipo = s["aclaracion"]                       # sigue aclarando: se repite la misma pregunta
+    if tipo == "donde" and dialogo.nombra_zona_sin_preguntas(texto):
+        # nombró una zona sin preguntas («rodilla»): no se repite «¿Dónde te duele?». "zona" no se repite sola: el
+        # siguiente mensaje sin síntomas sigue el camino de siempre (invalido → triaje, acotado por MAX_TURNOS)
+        tipo = "zona"
     if tipo:
         s["aclaracion"] = tipo
         traza.append(f"Mensaje incompleto: se pregunta {dialogo.MENSAJE_ACLARAR[tipo]!r}")

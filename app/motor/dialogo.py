@@ -16,7 +16,23 @@ MENSAJE_ACLARAR = {
     "que": "¿Qué sientes?",
     "libre": "Cuéntame con tus palabras qué sientes.",
     "agregar": "¿Qué otro síntoma tienes? Elige uno o cuéntamelo con tus palabras.",
+    "zona": "Por ahora no tengo preguntas para dolor en esa zona. ¿Hay algún otro síntoma, como fiebre, tos o malestar?",
 }
+# Saludos como mensaje completo: se responden con el saludo inicial (igual que un mensaje vacío)
+SALUDOS = frozenset({"hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "hey"})
+# Partes del cuerpo que el léxico no tiene: tras «¿Dónde te duele?» no se repite la pregunta (normalizadas, sin tildes)
+ZONAS_SIN_PREGUNTAS = frozenset({"rodilla", "rodillas", "espalda", "brazo", "brazos", "pierna", "piernas", "pie", "pies",
+                                 "mano", "manos", "hombro", "hombros", "cuello", "codo", "codos", "tobillo", "tobillos",
+                                 "muneca", "munecas", "cadera", "columna", "cintura", "dedo", "oido", "oidos", "muela",
+                                 "muelas", "diente", "dientes"})
+
+
+def es_saludo(texto: str) -> bool:
+    return " ".join(normalizar(texto).split()) in SALUDOS
+
+
+def nombra_zona_sin_preguntas(texto: str) -> bool:
+    return any(t in ZONAS_SIN_PREGUNTAS for t in normalizar(texto).split())
 
 
 def _opciones(etiquetas: list[str]) -> list[Opcion]:
@@ -32,7 +48,7 @@ def opciones_atajos() -> list[Opcion]:
 
 
 def opciones_aclarar(tipo: str) -> list[Opcion]:
-    return _opciones({"donde": DONDE, "que": QUE, "agregar": QUE}.get(tipo, []))
+    return _opciones({"donde": DONDE, "que": QUE, "agregar": QUE, "zona": ATAJOS}.get(tipo, []))
 
 
 def pregunta_y_opciones(id_: str) -> tuple[str, list[Opcion]]:
