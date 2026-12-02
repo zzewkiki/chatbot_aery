@@ -217,7 +217,7 @@ def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None,
 
 # ---------- tono: acuses y progreso (deterministas: dependen del número de turno, nunca del azar) ----------
 ACUSES = ("Gracias.", "Entendido.", "Bien, anotado.", "De acuerdo.")
-PROGRESO = "Ya casi: unas preguntas más y te digo a dónde ir."
+PROGRESO = "Vamos bien: unas preguntas más y te digo a dónde ir."
 CADA_PROGRESO = 4             # cada 4 turnos, el aviso de progreso
 CIERRE_EMPATICO = "Gracias por contarme. Con eso ya puedo orientarte."   # va antes de la indicación (no en urgencia alta)
 
