@@ -13,6 +13,8 @@
     "orina_poco": "orina escasa", "piel_amarilla": "piel amarillenta", "dolor_articulaciones": "dolor en las articulaciones",
     "escalofrios": "escalofríos", "flema": "flema", "fiebre_persistente": "fiebre de más de 3 días",
     "embarazo": "embarazo", "enfermedad_cronica": "enfermedad crónica",
-    "menor_6_meses": "bebé menor de 6 meses", "menor_5": "menor de 5 años", "mayor_60": "60 años o más"
+    "menor_6_meses": "bebé menor de 6 meses", "menor_5": "menor de 5 años", "mayor_60": "60 años o más",
+    "grupo_edad": "la edad", "duracion_fiebre": "la duración de la fiebre",
+    "intensidad_dolor_abdominal": "la intensidad del dolor de barriga"
   }
 }

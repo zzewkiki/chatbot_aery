@@ -172,27 +172,62 @@ def texto_quitar(id_: str) -> str:
     return f"Quitar {nombre(id_)}"
 
 
-def _lista(ids) -> str:
-    return ", ".join(sorted({nombre(i) for i in ids}))
+def _lista(ids, conjuncion: str = "y") -> str:
+    """«fiebre, tos y diarrea» (o con «ni»): nombres legibles, ordenados, nunca ids."""
+    nombres = sorted({nombre(i) for i in ids})
+    if len(nombres) <= 1:
+        return "".join(nombres)
+    return ", ".join(nombres[:-1]) + f" {conjuncion} " + nombres[-1]
+
+
+MAX_AUSENTES_LISTADOS = 4     # con más, las alarmas descartadas se resumen en una frase
+
+
+def _grupo_con_articulo(grupo: str) -> str:
+    texto = grupo[0].lower() + grupo[1:]
+    return ("una " if texto.startswith("persona") else "un ") + texto
 
 
 def texto_resumen(presentes: set[str], ausentes: set[str], grupo: str | None,
                   sin_confirmar: set[str] | None = None, menciones: set[str] | None = None) -> str:
-    """«Entendí que tienes: … y que NO tienes: … ¿Es correcto?» con nombres legibles, nunca ids."""
+    """«Esto es lo que entendí: hay … No hay … ¿Es correcto?» en persona neutra, con nombres legibles, nunca ids.
+
+    Si la lista de lo que no hay es larga, las alarmas descartadas se resumen: «y se descartaron los signos de alarma
+    que pregunté» (no «no hay signos de alarma»: solo se descartaron los que se preguntaron)."""
     tiene = presentes - literales_edad()
     dudosos = (sin_confirmar or set()) - literales_edad()
     no_tiene = (ausentes - dudosos) - literales_edad()
-    partes = ["Entendí que tienes: " + _lista(tiene) if tiene else "Entendí que no mencionaste síntomas"]
+    texto = "Esto es lo que entendí: " + (f"hay {_lista(tiene)}." if tiene else "no se mencionaron síntomas.")
     if no_tiene:
-        partes.append("y que NO tienes: " + _lista(no_tiene))
-    texto = ", ".join(partes) + "."
+        alarmas, otros = no_tiene & ids_alarma(), no_tiene - ids_alarma()
+        if len(no_tiene) <= MAX_AUSENTES_LISTADOS or not alarmas:
+            texto += f" No hay {_lista(no_tiene, 'ni')}."
+        elif otros:
+            texto += f" No hay {_lista(otros, 'ni')}, y se descartaron los signos de alarma que pregunté."
+        else:
+            texto += " Se descartaron los signos de alarma que pregunté."
     if dudosos:
         texto += " Sin confirmar: " + _lista(dudosos) + "."
     if menciones:
-        texto += f" También mencionaste: {', '.join(sorted(menciones))} (no se usa para decidir)."
+        texto += f" También se mencionó: {', '.join(sorted(menciones))} (no se usa para decidir)."
     if grupo:
-        texto += f" La consulta es para: {grupo[0].lower() + grupo[1:]}."
+        texto += f" La consulta es para {_grupo_con_articulo(grupo)}."
     return texto + " ¿Es correcto?"
+
+
+# ---------- tono: acuses y progreso (deterministas: dependen del número de turno, nunca del azar) ----------
+ACUSES = ("Gracias.", "Entendido.", "Bien, anotado.", "De acuerdo.")
+PROGRESO = "Ya casi: unas preguntas más y te digo a dónde ir."
+CADA_PROGRESO = 4             # cada 4 turnos, el aviso de progreso
+CIERRE_EMPATICO = "Gracias por contarme. Con eso ya puedo orientarte."   # va antes de la indicación (no en urgencia alta)
+
+
+def acuse(turno: int) -> str:
+    """Acuse breve antes de la siguiente pregunta del árbol: rota según el turno."""
+    texto = ACUSES[turno % len(ACUSES)]
+    if turno % CADA_PROGRESO == 0:
+        texto += " " + PROGRESO
+    return texto + " "
 
 
 def opciones_confirmar(puede_corregir: bool = True) -> list[Opcion]:

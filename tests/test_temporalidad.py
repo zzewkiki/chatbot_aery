@@ -104,7 +104,7 @@ def test_4_ya_no_se_me_paso_ausente_con_antecedente():
     enviar(s, "ya no, se me pasó")
     assert "fiebre" in sesiones[s]["ausentes"] and "fiebre" not in sesiones[s]["presentes"]
     r = hasta_resumen(s)
-    assert "También mencionaste: fiebre antes (ahora no) (no se usa para decidir)." in r["mensaje"]
+    assert "También se mencionó: fiebre antes (ahora no) (no se usa para decidir)." in r["mensaje"]
 
 
 # 5. Primer mensaje con pasado + negación actual → fiebre NO entra a presentes (ni deduce duración)
